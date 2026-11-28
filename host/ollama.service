@@ -1,0 +1,16 @@
+# Base unit for Ollama (same as the one the official installer creates).
+# Our settings (bind address, restart, ordering) are in the drop-in ollama-aiops.conf.
+[Unit]
+Description=Ollama Service
+After=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/ollama serve
+User=ollama
+Group=ollama
+Restart=always
+RestartSec=3
+Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+[Install]
+WantedBy=multi-user.target

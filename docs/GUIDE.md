@@ -277,7 +277,7 @@ run `lxd init --auto` (creates a storage pool and `lxdbr0`). Then force the brid
 
 **Step 3 — firewall.** The 4 `ufw` lines explained in 2.4.
 
-**Step 4 — Ollama.** Install it with the official script. Then add our drop-in:
+**Step 4 — Ollama.** Download the Ollama archive (the download **resumes** if the connection is cut: `curl -C -`), unpack it in `/usr/local`, create the `ollama` system user and the base unit `host/ollama.service`. Then add our drop-in:
 
 ```ini
 [Unit]

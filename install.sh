@@ -23,7 +23,7 @@ step "1/8 Installing packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q </dev/null
 apt-get install -y -q fail2ban ufw unattended-upgrades jq python3 python3-systemd \
-    openssh-server curl openssl e2fsprogs iproute2 </dev/null
+    openssh-server curl openssl e2fsprogs iproute2 zstd </dev/null
 
 # fail2ban reads sshd failures from journald (Ubuntu 26.04 may have no /var/log/auth.log)
 install -m644 host/fail2ban-aiops.conf /etc/fail2ban/jail.d/aiops.conf
@@ -61,8 +61,20 @@ ufw status verbose | head -20
 # ---------------------------------------------------------------- 4. Ollama
 step "4/8 Ollama (local LLM), listening ONLY on $BRIDGE_IP"
 if ! command -v ollama >/dev/null; then
-    curl -fsSL --retry 5 https://ollama.com/install.sh -o /tmp/ollama-install.sh
-    retry sh /tmp/ollama-install.sh </dev/null
+    # We install Ollama ourselves (same steps as the official script) so that a cut
+    # download RESUMES (curl -C -) instead of starting again from zero.
+    mkdir -p .cache
+    TARBALL=.cache/ollama-linux-amd64.tar.zst
+    for n in $(seq 100); do
+        curl -fL -C - --connect-timeout 20 --speed-limit 1000 --speed-time 60 -o $TARBALL \
+            https://ollama.com/download/ollama-linux-amd64.tar.zst && zstd -tq $TARBALL && break
+        echo "...download cut, resuming ($n)"; sleep 5
+    done
+    tar --zstd -xf $TARBALL -C /usr/local          # -> /usr/local/bin/ollama + /usr/local/lib/ollama
+    id ollama >/dev/null 2>&1 || useradd -r -s /bin/false -U -m -d /usr/share/ollama ollama
+    getent group render >/dev/null && usermod -aG render ollama   # GPU access (if any)
+    getent group video  >/dev/null && usermod -aG video ollama
+    install -m644 host/ollama.service /etc/systemd/system/ollama.service
 fi
 mkdir -p /etc/systemd/system/ollama.service.d
 install -m644 host/ollama-aiops.conf /etc/systemd/system/ollama.service.d/aiops.conf
