@@ -13,15 +13,17 @@ DOMAINS="shutdown disk network security"
 BRIDGE_IP=10.10.10.1
 
 step() { echo; echo "===== $* ====="; }
+# retry N times (internet downloads sometimes get cut)
+retry() { for n in 1 2 3 4 5; do "$@" && return 0; echo "...failed, retry $n/5 in 10 s"; sleep 10; done; return 1; }
 
 [ "$(id -u)" -eq 0 ] || { echo "Please run with sudo:  sudo ./install.sh"; exit 1; }
 
 # ---------------------------------------------------------------- 1. packages
 step "1/8 Installing packages"
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -q
+apt-get update -q </dev/null
 apt-get install -y -q fail2ban ufw unattended-upgrades jq python3 python3-systemd \
-    openssh-server curl openssl e2fsprogs iproute2
+    openssh-server curl openssl e2fsprogs iproute2 </dev/null
 
 # fail2ban reads sshd failures from journald (Ubuntu 26.04 may have no /var/log/auth.log)
 install -m644 host/fail2ban-aiops.conf /etc/fail2ban/jail.d/aiops.conf
@@ -58,7 +60,10 @@ ufw status verbose | head -20
 
 # ---------------------------------------------------------------- 4. Ollama
 step "4/8 Ollama (local LLM), listening ONLY on $BRIDGE_IP"
-command -v ollama >/dev/null || curl -fsSL https://ollama.com/install.sh | sh
+if ! command -v ollama >/dev/null; then
+    curl -fsSL --retry 5 https://ollama.com/install.sh -o /tmp/ollama-install.sh
+    retry sh /tmp/ollama-install.sh </dev/null
+fi
 mkdir -p /etc/systemd/system/ollama.service.d
 install -m644 host/ollama-aiops.conf /etc/systemd/system/ollama.service.d/aiops.conf
 systemctl daemon-reload
@@ -66,7 +71,7 @@ systemctl enable ollama >/dev/null 2>&1
 systemctl restart ollama
 for i in $(seq 60); do curl -sf http://$BRIDGE_IP:11434/api/tags >/dev/null && break; sleep 2; done
 echo "Pulling model $MODEL (several GB, can take a while)..."
-OLLAMA_HOST=$BRIDGE_IP:11434 ollama pull "$MODEL"
+retry env OLLAMA_HOST=$BRIDGE_IP:11434 ollama pull "$MODEL"   # a cut download resumes
 
 # ---------------------------------------------------------------- 5. tokens + certificates
 step "5/8 Tokens and TLS certificates"
