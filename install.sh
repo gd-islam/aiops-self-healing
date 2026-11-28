@@ -14,7 +14,7 @@ BRIDGE_IP=10.10.10.1
 
 step() { echo; echo "===== $* ====="; }
 # retry N times (internet downloads sometimes get cut)
-retry() { for n in 1 2 3 4 5; do "$@" && return 0; echo "...failed, retry $n/5 in 10 s"; sleep 10; done; return 1; }
+retry() { for n in $(seq 20); do "$@" && return 0; echo "...failed, retry $n/20 in 10 s"; sleep 10; done; return 1; }
 
 [ "$(id -u)" -eq 0 ] || { echo "Please run with sudo:  sudo ./install.sh"; exit 1; }
 
@@ -67,7 +67,8 @@ if ! command -v ollama >/dev/null; then
     TARBALL=.cache/ollama-linux-amd64.tar.zst
     for n in $(seq 100); do
         curl -fL -C - --connect-timeout 20 --speed-limit 1000 --speed-time 60 -o $TARBALL \
-            https://ollama.com/download/ollama-linux-amd64.tar.zst && zstd -tq $TARBALL && break
+            https://ollama.com/download/ollama-linux-amd64.tar.zst
+        zstd -tq $TARBALL 2>/dev/null && break       # complete and not corrupted -> done
         echo "...download cut, resuming ($n)"; sleep 5
     done
     tar --zstd -xf $TARBALL -C /usr/local          # -> /usr/local/bin/ollama + /usr/local/lib/ollama
