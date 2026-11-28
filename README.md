@@ -127,7 +127,7 @@ docs/REPORT.md            answers to Parts A–J (draft for the PDF report)
 
 | Symptom | Fix |
 |---|---|
-| Containers have no IPv4 | Docker is installed and blocks forwarding: `sudo iptables -P FORWARD ACCEPT` or remove Docker |
+| Containers have no internet after a reboot (Docker installed) | run `sudo ./install.sh` again, it re-adds the DOCKER-USER rules |
 | `lxc launch ubuntu:26.04` fails | the script falls back to `ubuntu:24.04` automatically |
 | Agent log shows `retry in ...s` | actuator or Ollama not up yet; it retries with backoff (5→300 s) |
 | LLM answers are slow | CPU-only 7B is slow, use `MODEL=qwen2.5:3b` |

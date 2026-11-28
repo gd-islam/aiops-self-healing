@@ -47,6 +47,13 @@ ufw allow OpenSSH
 ufw allow in on lxdbr0               # containers -> host services (DHCP, DNS, Ollama, actuator)
 ufw route allow in on lxdbr0         # containers -> internet (forwarded / NAT traffic)
 ufw --force enable
+# If Docker is installed, it sets the FORWARD policy to DROP: let lxdbr0 traffic through.
+if iptables -L DOCKER-USER -n >/dev/null 2>&1; then
+    iptables -C DOCKER-USER -i lxdbr0 -j ACCEPT 2>/dev/null || iptables -I DOCKER-USER -i lxdbr0 -j ACCEPT
+    iptables -C DOCKER-USER -o lxdbr0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || \
+        iptables -I DOCKER-USER -o lxdbr0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+    echo "Docker detected: allowed lxdbr0 traffic in the DOCKER-USER chain"
+fi
 ufw status verbose | head -20
 
 # ---------------------------------------------------------------- 4. Ollama
