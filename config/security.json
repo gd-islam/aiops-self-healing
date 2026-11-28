@@ -1,0 +1,9 @@
+{
+ "domain": "security",
+ "interval": 120,
+ "scope": "SSH brute force (ban only IPs with many failed logins), unexpected listening ports, firewall disabled, pending security updates",
+ "collect": ["auth_log", "ufw_status", "f2b_status", "listening", "sec_updates"],
+ "fix": ["ban_ip", "ufw_deny_ip", "apply_sec_updates"],
+ "model": "qwen2.5:7b",
+ "min_conf": 0.7
+}

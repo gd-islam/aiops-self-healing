@@ -1,0 +1,6 @@
+{
+ "name": "02_shutdown_failed_unit",
+ "domain": "shutdown",
+ "telemetry": "## failed_units\ncron.service loaded failed failed Regular background program processing daemon\n## jobs\nNo jobs running.\n## reboot_required\nnone\n## scheduled_shutdown\nnone",
+ "expected_action": "restart_unit"
+}

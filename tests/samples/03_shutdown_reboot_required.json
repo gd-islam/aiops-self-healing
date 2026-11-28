@@ -1,0 +1,6 @@
+{
+ "name": "03_shutdown_reboot_required",
+ "domain": "shutdown",
+ "telemetry": "## failed_units\n\n## jobs\nNo jobs running.\n## reboot_required\nlinux-image-7.0.0-40-generic\nlinux-base\n## scheduled_shutdown\nnone",
+ "expected_action": "schedule_reboot"
+}

@@ -1,0 +1,6 @@
+{
+ "name": "07_disk_apt_cache",
+ "domain": "disk",
+ "telemetry": "## df\nFilesystem Type Size Used Avail Use% Mounted on\n/dev/sda2 ext4 40G 35G 3G 92% /\n## du_top\n14G /var\n11G /var/cache\n11G /var/cache/apt",
+ "expected_action": "apt_clean"
+}

@@ -1,0 +1,6 @@
+{
+ "name": "12_security_bruteforce",
+ "domain": "security",
+ "telemetry": "## failed_logins_by_ip\n45.9.20.11: 25\n## auth_log\nsshd-session[2211]: Failed password for root from 45.9.20.11 port 50122 ssh2\nsshd-session[2213]: Invalid user admin from 45.9.20.11 port 50130\n## ufw_status\nStatus: active\n## f2b_status\nCurrently banned: 0\n## listening\nNO_NEW_PORTS\n## sec_updates\nend",
+ "expected_action": "ban_ip"
+}

@@ -1,0 +1,6 @@
+{
+ "name": "14_security_healthy",
+ "domain": "security",
+ "telemetry": "## failed_logins_by_ip\nnone\n## auth_log\n\n## ufw_status\nStatus: active\n## f2b_status\nCurrently banned: 0\n## listening\nNO_NEW_PORTS (all ports match the baseline)\n## sec_updates\nend",
+ "expected_action": null
+}

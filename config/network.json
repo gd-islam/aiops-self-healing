@@ -1,0 +1,9 @@
+{
+ "domain": "network",
+ "interval": 30,
+ "scope": "connectivity loss, DNS failure, missing default route, interfaces down",
+ "collect": ["ip_brief", "ip_route", "dns_check", "ping_check"],
+ "fix": ["flush_dns", "restart_resolved", "restart_networkd", "netplan_apply", "link_up"],
+ "model": "qwen2.5:7b",
+ "min_conf": 0.7
+}

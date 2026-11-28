@@ -1,0 +1,6 @@
+{
+ "name": "05_disk_healthy",
+ "domain": "disk",
+ "telemetry": "## df\nFilesystem Type Size Used Avail Use% Mounted on\n/dev/sda2 ext4 40G 14G 24G 37% /\n## inodes\n/dev/sda2 2.6M 210K 2.4M 9% /\n## du_top\n3.1G /var\n1.2G /var/lib",
+ "expected_action": null
+}

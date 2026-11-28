@@ -1,0 +1,6 @@
+{
+ "name": "01_shutdown_healthy",
+ "domain": "shutdown",
+ "telemetry": "## failed_units\n\n## jobs\nNo jobs running.\n## prev_boot_errors\n\n## reboot_required\nnone\n## scheduled_shutdown\nnone",
+ "expected_action": null
+}

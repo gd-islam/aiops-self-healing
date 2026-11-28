@@ -1,0 +1,9 @@
+{
+ "domain": "shutdown",
+ "interval": 60,
+ "scope": "shutdown/reboot problems: failed units, stuck stop jobs, services timing out at shutdown, pending reboot-required, stale scheduled shutdowns",
+ "collect": ["failed_units", "jobs", "prev_boot_errors", "reboot_required", "scheduled_shutdown"],
+ "fix": ["restart_unit", "reset_failed", "cancel_jobs", "schedule_reboot", "cancel_shutdown"],
+ "model": "qwen2.5:7b",
+ "min_conf": 0.7
+}

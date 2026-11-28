@@ -1,0 +1,6 @@
+{
+ "name": "08_disk_user_file",
+ "domain": "disk",
+ "telemetry": "## df\nFilesystem Type Size Used Avail Use% Mounted on\n/dev/sda2 ext4 40G 36G 2G 95% /\n## du_top\n25G /home\n25G /home/student\n2G /var",
+ "expected_action": null
+}

@@ -1,0 +1,14 @@
+[Unit]
+Description=AIOps actuator (allowlisted host actions for the LXC agents)
+After=snap.lxd.daemon.service network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/bin/aiops-actuator
+# 10.10.10.1 exists only when LXD has created lxdbr0: if it is not there yet,
+# the bind fails and systemd simply tries again 5 s later.
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

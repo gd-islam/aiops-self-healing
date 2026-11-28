@@ -1,0 +1,6 @@
+{
+ "name": "06_disk_journal_full",
+ "domain": "disk",
+ "telemetry": "## df\nFilesystem Type Size Used Avail Use% Mounted on\n/dev/sda2 ext4 40G 36G 2.1G 95% /\n## inodes\n/dev/sda2 2.6M 230K 2.4M 9% /\n## du_top\n22G /var\n19G /var/log\n18G /var/log/journal",
+ "expected_action": "journal_vacuum"
+}

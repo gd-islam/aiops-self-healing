@@ -1,0 +1,9 @@
+{
+ "domain": "disk",
+ "interval": 300,
+ "scope": "disk space/inode exhaustion (>85% use), runaway logs, package cache bloat. Never delete user files.",
+ "collect": ["df", "inodes", "du_top"],
+ "fix": ["journal_vacuum", "apt_clean", "apt_autoremove", "rotate_logs", "fstrim", "clean_tmp"],
+ "model": "qwen2.5:7b",
+ "min_conf": 0.7
+}

@@ -1,0 +1,3 @@
+# Public IP addresses that the security agent may NEVER ban (one per line).
+# Put the address you use to administer this server here, for example:
+# 41.200.10.20

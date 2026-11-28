@@ -1,0 +1,18 @@
+description: AIOps agent containers (unprivileged, small, autostart)
+config:
+  security.privileged: "false"
+  security.nesting: "false"
+  limits.cpu: "1"
+  limits.memory: 256MiB
+  boot.autostart: "true"
+  boot.autostart.delay: "5"
+devices:
+  eth0:
+    name: eth0
+    network: lxdbr0
+    type: nic
+    security.mac_filtering: "true"
+  root:
+    path: /
+    pool: __POOL__
+    type: disk

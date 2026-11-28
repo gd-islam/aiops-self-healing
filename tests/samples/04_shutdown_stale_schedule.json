@@ -1,0 +1,6 @@
+{
+ "name": "04_shutdown_stale_schedule",
+ "domain": "shutdown",
+ "telemetry": "## failed_units\n\n## jobs\nNo jobs running.\n## reboot_required\nnone\n## scheduled_shutdown\nUSEC=1700000000000000\nWARN_WALL=1\nMODE=poweroff",
+ "expected_action": "cancel_shutdown"
+}

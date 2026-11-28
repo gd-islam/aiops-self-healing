@@ -1,0 +1,6 @@
+{
+ "name": "10_network_dns_down",
+ "domain": "network",
+ "telemetry": "## ip_brief\nenp0s3 UP 192.168.1.20/24\n## ip_route\ndefault via 192.168.1.1 dev enp0s3 proto dhcp\n## dns_check\nDNS_FAIL\n## ping_check\nPING_OK",
+ "expected_action": "restart_resolved"
+}
