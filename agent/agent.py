@@ -216,7 +216,10 @@ def triage(tel):
                 if "UP" not in flags and not p[0].startswith(("lo", "docker", "veth", "virbr", "br-", "lxdbr")):
                     s.append(f"interface {p[0].split('@')[0]} is administratively down")
     elif DOMAIN == "security":
-        s += [f"{ip} has {n} failed SSH logins" for ip, n in FAILED_IPS.items() if n >= 5]
+        # an IP that is already banned (fail2ban list or ufw deny rule) is handled: not a new problem
+        banned = set(re.findall(r"[0-9]+(?:\.[0-9]+){3}", section(tel, "f2b_status").split("Banned IP list:")[-1]))
+        banned |= set(re.findall(r"DENY\s+([0-9]+(?:\.[0-9]+){3})", section(tel, "ufw_status")))
+        s += [f"{ip} has {n} failed SSH logins" for ip, n in FAILED_IPS.items() if n >= 5 and ip not in banned]
         if "Status: inactive" in tel:
             s.append("firewall is inactive")
         if "NEW_PORTS:" in tel:

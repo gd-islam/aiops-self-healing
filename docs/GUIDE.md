@@ -440,7 +440,7 @@ the wrong types, it logs "invalid JSON, ignored" and returns `None`. The program
 | disk | a real filesystem at ≥ 85 % (space or inodes); `/sys`, `/proc`, `/run`... are ignored |
 | shutdown | a failed unit, queued jobs, reboot-required, a scheduled shutdown |
 | network | DNS_FAIL, PING_FAIL, no default route, an interface switched off (no `UP` flag) |
-| security | an IP with ≥ 5 failed SSH logins, firewall inactive, a new listening port, pending security updates |
+| security | an IP with ≥ 5 failed SSH logins **that is not already banned** (fail2ban list / ufw deny), firewall inactive, a new listening port, pending security updates |
 
 If there is **no signal**, the agent says "healthy" and **does not call the LLM**. If there is a
 signal, it sends the telemetry to the LLM, with the signals added **outside** the `<telemetry>`
