@@ -95,19 +95,24 @@ EXAMPLES = {
 }
 
 
-def messages(telemetry):
+def messages(telemetry, signals=None):
     m = [{"role": "system", "content": SYSTEM}]
     for tel, answer in EXAMPLES.get(DOMAIN, []):
         m.append({"role": "user", "content": f"<telemetry>\n{tel}\n</telemetry>"})
         m.append({"role": "assistant", "content": json.dumps(answer)})
-    m.append({"role": "user", "content": f"<telemetry>\n{telemetry}\n</telemetry>"})
+    question = f"<telemetry>\n{telemetry}\n</telemetry>"
+    if signals:
+        # These come from OUR exact rules (triage), not from the logs, so they are trusted.
+        question += ("\nVerified problems found by exact rules (diagnose ONLY these, do not invent others): "
+                     + "; ".join(signals))
+    m.append({"role": "user", "content": question})
     return m
 
 
-def ask_llm(telemetry):
+def ask_llm(telemetry, signals=None):
     """Return a clean verdict dict, or None if the model answered garbage."""
     r = post(OLLAMA, {"model": CFG["model"], "stream": False, "format": "json",
-                      "options": {"temperature": 0}, "messages": messages(telemetry)}, timeout=600)
+                      "options": {"temperature": 0}, "messages": messages(telemetry, signals)}, timeout=600)
     try:
         v = json.loads(r["message"]["content"])
         if not isinstance(v, dict):
@@ -240,7 +245,7 @@ def main():
                     log("triage: no signal -> healthy (LLM not called)")
                 else:
                     t0 = time.time()
-                    v = ask_llm("## triage_signals\n" + "\n".join(signals) + "\n" + tel)
+                    v = ask_llm(tel, signals)
                     log(f"triage: {signals} | LLM {time.time() - t0:.1f}s ->", v)
                 seen = h if v else None           # garbage answer: try again next cycle
                 if v and v["status"] == "issue":

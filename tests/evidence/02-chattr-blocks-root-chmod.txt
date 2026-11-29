@@ -1,0 +1,2 @@
+# 2026-11-29 16:40:05 re-running install.sh: root's chmod on the append-only log is refused (C5 proof)
+chmod: changing permissions of '/var/log/aiops/audit.jsonl': Operation not permitted

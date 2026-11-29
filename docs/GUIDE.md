@@ -443,8 +443,11 @@ the wrong types, it logs "invalid JSON, ignored" and returns `None`. The program
 | security | an IP with ≥ 5 failed SSH logins, firewall inactive, a new listening port, pending security updates |
 
 If there is **no signal**, the agent says "healthy" and **does not call the LLM**. If there is a
-signal, it sends the signals plus the telemetry to the LLM, which decides what is wrong and
-which fix to use. Why: on our first real run (`tests/evidence/01-first-run-before-triage.txt`)
+signal, it sends the telemetry to the LLM, with the signals added **outside** the `<telemetry>`
+tags as "verified problems found by exact rules (diagnose ONLY these)". They are trusted because
+our own code computed them, not the logs. The LLM then decides what is wrong and which fix to
+use. Without this line, the 3b model kept saying "firewall disabled" while ufw was clearly
+`Status: active`. With it, it answered `apply_sec_updates` correctly. Why: on our first real run (`tests/evidence/01-first-run-before-triage.txt`)
 the small model "found" problems on a healthy laptop. It ran `apt_clean` at 53 % disk and
 said the firewall was off when it was on, and each answer took 1–3 minutes of CPU.
 Rule + LLM is more reliable and much cheaper than the LLM alone. The subject asks for exactly
