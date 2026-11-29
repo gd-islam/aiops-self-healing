@@ -60,7 +60,8 @@ ufw status verbose | head -20
 
 # ---------------------------------------------------------------- 4. Ollama
 step "4/8 Ollama (local LLM), listening ONLY on $BRIDGE_IP"
-if ! command -v ollama >/dev/null; then
+# Install if the program OR its service is missing (a half-installed Ollama is repaired).
+if ! [ -x /usr/local/bin/ollama ] || ! systemctl cat ollama.service >/dev/null 2>&1; then
     # We install Ollama ourselves (same steps as the official script) so that a cut
     # download RESUMES (curl -C -) instead of starting again from zero.
     mkdir -p .cache
@@ -80,7 +81,7 @@ fi
 mkdir -p /etc/systemd/system/ollama.service.d
 install -m644 host/ollama-aiops.conf /etc/systemd/system/ollama.service.d/aiops.conf
 systemctl daemon-reload
-systemctl enable ollama >/dev/null 2>&1
+systemctl enable ollama
 systemctl restart ollama
 for i in $(seq 60); do curl -sf http://$BRIDGE_IP:11434/api/tags >/dev/null && break; sleep 2; done
 echo "Pulling model $MODEL (several GB, can take a while)..."
