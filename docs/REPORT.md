@@ -94,7 +94,7 @@ RAM estimate for 7B at 4 bits: 7·10⁹ params × 0.5 byte ≈ 3.5 GB of weights
 quantisation scales (Q4_K_M ≈ 4.5 bits/param → ~4.0–4.4 GB), plus the KV cache for a 2–4 k token
 context (~0.3–0.5 GB) and runtime buffers. Total ≈ **4.5–5.5 GB**. Assumptions: Q4_K_M,
 context ≤ 4096, batch 1. Measured: [MEASURE] (`ollama ps`).
-Calling only on change: each call costs many seconds of full CPU. Unchanged telemetry would give
+Calling only on change (and only when a triage rule fires, see G4/J3): each call costs many seconds of full CPU. Unchanged telemetry would give
 the same answer (temperature 0), so the call would be pure waste.
 
 ---
@@ -432,7 +432,11 @@ where the attacker cannot write. Even if the model is fooled, **R1 + R3** limit 
 ### G4. Listening ports and firewall
 Baseline: `/etc/aiops/ports_baseline.txt`, created by the actuator on the first call (externally reachable TCP listeners only; loopback ignored because Ollama opens random local ports). The `listening` collector prints
 `NEW_PORTS: …` or `NO_NEW_PORTS`. Why baseline + LLM: the baseline is exact and cheap, and the
-LLM alone might "explain away" a port or hallucinate one. The LLM then adds context (which
+LLM alone might "explain away" a port or hallucinate one. We measured this: on our first real run
+**without** the triage rule (`tests/evidence/01-first-run-before-triage.txt`), qwen2.5:3b reported
+a disabled firewall while ufw was active (the output was in French), and the disk agent ran
+`apt_clean` at 53 % use. We then added (1) `LC_ALL=C` in the actuator (English output) and (2) a
+`triage()` rule per domain. The LLM is consulted only when an exact signal fires. The LLM then adds context (which
 service, how serious). Firewall re-enable: **no automatic action**, notify CRIT only. Someone
 disabled it deliberately (admin debugging, or an attacker), and blindly enabling it could break
 services or cut access. A human decides.
@@ -567,6 +571,8 @@ Rule: low-risk and reversible → act. High-impact, hard to undo, or able to cut
 - **Ansible**: configuration management and runbooks, normally run by a human/CI, not a loop.
 - **Prometheus + Alertmanager**: metrics + alerting, great at "notify", no remediation by
   itself.
+Our own design ended up hybrid for this reason: exact triage rules decide *whether* there is a
+problem, and the LLM decides *what* it is and *which* allowlisted fix to use.
 LLM adds value: (1) messy text such as previous-boot journal errors or unusual combinations
 (DNS fails but ping works) without writing a rule for each. (2) Human-readable explanations in
 notifications. A plain rule is better: (1) disk > 85 % or "unit failed → restart" (deterministic,

@@ -29,6 +29,11 @@ import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+# Every command must print in English (the agents and the triage rules read it), whatever
+# the language of the machine (e.g. a French system prints "Uti%" instead of "Use%").
+os.environ["LC_ALL"] = "C"
+os.environ["LANG"] = "C"
+
 CONF_DIR = "/etc/aiops"
 LOG_DIR = "/var/log/aiops"
 LISTEN = ("10.10.10.1", 8765)
@@ -94,8 +99,8 @@ ACTIONS = {
         "cancel_shutdown": (["shutdown", "-c"], None, "write"),
     },
     "disk": {
-        "df": (["df", "-hT", "-x", "tmpfs", "-x", "devtmpfs", "-x", "squashfs", "-x", "overlay"], None, "read"),
-        "inodes": (["df", "-i", "-x", "tmpfs", "-x", "devtmpfs", "-x", "squashfs", "-x", "overlay"], None, "read"),
+        "df": (["df", "-hT", "-x", "tmpfs", "-x", "devtmpfs", "-x", "squashfs", "-x", "overlay", "-x", "efivarfs"], None, "read"),
+        "inodes": (["df", "-i", "-x", "tmpfs", "-x", "devtmpfs", "-x", "squashfs", "-x", "overlay", "-x", "efivarfs"], None, "read"),
         "du_top": (SH("du -xh --max-depth=2 /var /home /tmp 2>/dev/null | sort -rh | head -12"), None, "read"),
         "journal_vacuum": (["journalctl", "--vacuum-size=500M"], None, "write"),
         "apt_clean": (["apt-get", "clean"], None, "write"),
@@ -106,7 +111,7 @@ ACTIONS = {
         "clean_tmp": (["find", "/tmp", "-xdev", "-mindepth", "1", "-type", "f", "-mtime", "+{}", "-delete", "-print"], DAYS_RX, "write"),
     },
     "network": {
-        "ip_brief": (["ip", "-br", "addr"], None, "read"),
+        "ip_brief": (SH("ip -br addr; echo '# link flags'; ip -br link"), None, "read"),
         "ip_route": (["ip", "route"], None, "read"),
         "dns_check": (SH("getent hosts ubuntu.com >/dev/null && echo DNS_OK || echo DNS_FAIL"), None, "read"),
         "ping_check": (SH("ping -c2 -W2 1.1.1.1 >/dev/null && echo PING_OK || echo PING_FAIL"), None, "read"),
@@ -163,7 +168,7 @@ def ssh_peers_and_ifaces():
 def admin_ips():
     try:
         return {l.split("#")[0].strip() for l in open(f"{CONF_DIR}/admin_ips") if l.split("#")[0].strip()}
-    except FileNotFoundError:
+    except OSError:              # missing, or not readable (tests run as a normal user)
         return set()
 
 

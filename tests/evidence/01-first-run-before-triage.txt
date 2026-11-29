@@ -1,0 +1,18 @@
+# First real run, 2026-11-29 16:34:00, qwen2.5:3b on CPU, BEFORE the triage rule and LC_ALL=C fix
+=== aiops-shutdown
+15:30:12 [shutdown] agent started, model qwen2.5:3b interval 60
+15:31:20 [shutdown] LLM 67.9s -> {'status': 'issue', 'issue': 'dbus and systemd errors preventing boot', 'action': 'reset_failed', 'arg': 'dbus,systemd', 'confidence': 0.9}
+15:31:21 [shutdown] WARN [shutdown] dbus and systemd errors preventing boot
+15:33:29 [shutdown] LLM 67.8s -> {'status': 'issue', 'issue': 'dbus and systemd issues preventing services from starting', 'action': 'reset_failed', 'arg': 'dbus,systemd', 'confidence': 0.9}
+15:33:29 [shutdown] CRIT [shutdown] UNRESOLVED: dbus and systemd issues preventing services from starting
+=== aiops-disk
+15:30:21 [disk] agent started, model qwen2.5:3b interval 300
+15:31:52 [disk] LLM 84.6s -> {'status': 'issue', 'issue': 'var and var/lib directories are 8.7G and 5.1G respectively, disk 53% used', 'action': 'apt_clean', 'arg': None, 'confidence': 0.9}
+15:31:52 [disk] WARN [disk] var and var/lib directories are 8.7G and 5.1G respectively, disk 53% used
+=== aiops-network
+15:30:29 [network] agent started, model qwen2.5:3b interval 30
+15:32:29 [network] LLM 119.2s -> {'status': 'ok', 'issue': '', 'action': None, 'arg': None, 'confidence': 0.99}
+=== aiops-security
+15:30:36 [security] agent started, model qwen2.5:3b interval 120
+15:33:23 [security] LLM 165.6s -> {'status': 'issue', 'issue': 'Firewall is disabled and no security updates are pending', 'action': None, 'arg': None, 'confidence': 0.9}
+15:33:23 [security] CRIT [security] UNRESOLVED: Firewall is disabled and no security updates are pending

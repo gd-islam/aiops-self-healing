@@ -340,6 +340,10 @@ Delete the file to make a new baseline.
 
 Read the file next to this section.
 
+**`os.environ["LC_ALL"] = "C"`** at the top: every command prints in **English**, whatever the
+machine's language. On a French system `df` prints `Uti%` and `ufw` prints `État : actif`. The
+small model misread that as "firewall disabled", and the triage rules expect English words.
+
 **`SH(script)`** returns `["sh", "-c", script]`, used only for fixed read-only pipes (see 2.8).
 
 **The regexes**: `UNIT_RX`, `IFACE_RX` (Linux interface names are at most 15 characters),
@@ -428,10 +432,28 @@ the wrong types, it logs "invalid JSON, ignored" and returns `None`. The program
   previous-boot messages);
 - actions that need an argument must have one.
 
+**`triage()`** (a simple rule **before** the AI): it reads the telemetry and lists the
+*signals* that clearly mean "something may be wrong":
+
+| Domain | Signals |
+|---|---|
+| disk | a real filesystem at ≥ 85 % (space or inodes); `/sys`, `/proc`, `/run`... are ignored |
+| shutdown | a failed unit, queued jobs, reboot-required, a scheduled shutdown |
+| network | DNS_FAIL, PING_FAIL, no default route, an interface switched off (no `UP` flag) |
+| security | an IP with ≥ 5 failed SSH logins, firewall inactive, a new listening port, pending security updates |
+
+If there is **no signal**, the agent says "healthy" and **does not call the LLM**. If there is a
+signal, it sends the signals plus the telemetry to the LLM, which decides what is wrong and
+which fix to use. Why: on our first real run (`tests/evidence/01-first-run-before-triage.txt`)
+the small model "found" problems on a healthy laptop. It ran `apt_clean` at 53 % disk and
+said the firewall was off when it was on, and each answer took 1–3 minutes of CPU.
+Rule + LLM is more reliable and much cheaper than the LLM alone. The subject asks for exactly
+this kind of argument in G4 and J3.
+
 **`main()` loop**:
 1. `collect()` → hash (SHA-256) of the telemetry.
-2. If the hash is the **same as last time**, do not call the LLM. Nothing changed, so we save CPU.
-3. Ask the LLM. If the status is `issue`, decide:
+2. If the hash is the **same as last time**, do nothing more. Nothing changed, so we save CPU.
+3. `triage()`: no signal → healthy. Otherwise, ask the LLM. If the status is `issue`, decide:
    - same fix as the previous cycle → it did not work → **CRIT "UNRESOLVED"**, do not repeat;
    - no action / not allowlisted / confidence < 0.7 / tried 3× this hour / post-validation fails
      → **CRIT** with the reason (for disk, the message includes the **largest directories**);

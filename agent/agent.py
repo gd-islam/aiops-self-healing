@@ -169,6 +169,58 @@ def post_validate(v, telemetry):
     return None
 
 
+# ---------------------------------------------------------------- triage (rule before the LLM)
+def section(tel, name):
+    """Text of one '## name' block of the telemetry."""
+    if f"## {name}\n" not in tel:
+        return ""
+    return tel.split(f"## {name}\n", 1)[1].split("\n## ", 1)[0].strip()
+
+
+def triage(tel):
+    """Cheap, exact rules that say IF something looks wrong. The LLM is asked only when
+    at least one signal fires; it then decides WHAT is wrong and WHICH fix to use.
+    This removes false alarms of small models and saves a lot of CPU (see tests/evidence)."""
+    s = []
+    if DOMAIN == "disk":
+        for name in ("df", "inodes"):
+            for line in section(tel, name).splitlines()[1:]:
+                m = re.search(r"\s(\d{1,3})%\s", " " + line + " ")
+                if m and int(m.group(1)) >= 85 and not line.split()[-1].startswith(("/sys", "/proc", "/dev", "/run", "/snap")):
+                    s.append(f"{name}: {line.split()[-1]} at {m.group(1)}%")
+    elif DOMAIN == "shutdown":
+        if section(tel, "failed_units"):
+            s.append("there are failed units")
+        if "No jobs running" not in section(tel, "jobs"):
+            s.append("systemd jobs are queued")
+        if section(tel, "reboot_required") not in ("", "none"):
+            s.append("reboot required by updated packages")
+        if section(tel, "scheduled_shutdown") not in ("", "none"):
+            s.append("a shutdown/reboot is scheduled")
+    elif DOMAIN == "network":
+        if "DNS_FAIL" in tel:
+            s.append("DNS resolution fails")
+        if "PING_FAIL" in tel:
+            s.append("internet (1.1.1.1) unreachable")
+        if not any(l.startswith("default") for l in section(tel, "ip_route").splitlines()):
+            s.append("no default route")
+        for line in section(tel, "ip_brief").split("# link flags", 1)[-1].splitlines():
+            p = line.split()
+            if len(p) >= 3 and p[-1].startswith("<"):
+                flags = p[-1].strip("<>").split(",")
+                if "UP" not in flags and not p[0].startswith(("lo", "docker", "veth", "virbr", "br-", "lxdbr")):
+                    s.append(f"interface {p[0].split('@')[0]} is administratively down")
+    elif DOMAIN == "security":
+        s += [f"{ip} has {n} failed SSH logins" for ip, n in FAILED_IPS.items() if n >= 5]
+        if "Status: inactive" in tel:
+            s.append("firewall is inactive")
+        if "NEW_PORTS:" in tel:
+            s.append("new listening port(s) compared with the baseline")
+        if [l for l in section(tel, "sec_updates").splitlines() if l.strip() and l.strip() != "end"]:
+            s.append("security updates are pending")
+    return s
+
+
 # ---------------------------------------------------------------- main loop
 def main():
     log("agent started, model", CFG["model"], "interval", CFG["interval"])
@@ -182,9 +234,14 @@ def main():
             tel = collect()
             h = hashlib.sha256(tel.encode()).hexdigest()
             if h != seen:                         # call the LLM only when something changed
-                t0 = time.time()
-                v = ask_llm(tel)
-                log(f"LLM {time.time() - t0:.1f}s ->", v)
+                signals = triage(tel)
+                if not signals:
+                    v = {"status": "ok", "issue": "", "action": None, "arg": None, "confidence": 1.0}
+                    log("triage: no signal -> healthy (LLM not called)")
+                else:
+                    t0 = time.time()
+                    v = ask_llm("## triage_signals\n" + "\n".join(signals) + "\n" + tel)
+                    log(f"triage: {signals} | LLM {time.time() - t0:.1f}s ->", v)
                 seen = h if v else None           # garbage answer: try again next cycle
                 if v and v["status"] == "issue":
                     k, now = (v["action"], v["arg"]), time.time()
