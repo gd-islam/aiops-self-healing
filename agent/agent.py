@@ -255,8 +255,8 @@ def main():
                     k, now = (v["action"], v["arg"]), time.time()
                     tries[k] = [t for t in tries.get(k, []) if now - t < 3600]
                     why_not = None
-                    if k == last_fix:
-                        why_not = f"{v['action']} {v['arg'] or ''} was applied and did not fix it"
+                    if last_fix:           # verify step: a fix ran last cycle and there is STILL a problem
+                        why_not = f"{last_fix[0]} {last_fix[1] or ''} was applied and the problem is still there"
                     elif not v["action"]:
                         why_not = "no safe automatic fix available"
                     elif v["action"] not in CFG["fix"]:
@@ -276,7 +276,7 @@ def main():
                             if DOMAIN == "disk":   # E5: name the largest directories
                                 body += "\nLargest directories:\n" + act("du_top")["out"][:600]
                             note("crit", f"[{DOMAIN}] UNRESOLVED: {v['issue']}", body)
-                        last_fix = None if k != last_fix else k
+                        # keep last_fix: as long as the problem stays, we wait for a human (no new fixes)
                     else:
                         tries[k].append(now)
                         r = act(v["action"], v["arg"])

@@ -79,7 +79,7 @@ container).
 3. **Restarting a critical service** (`ssh`, `lxd`, `ollama`, `aiops-actuator`) causing loss of
    control. Blocked by **R4**: `PROTECTED_RX`.
 4. **Infinite remediation loop** (restart every 30 s, reboot loop). Blocked by **R5**: 3/hour
-   per action (enforced in the actuator), plus "same fix twice → CRIT".
+   per action (enforced in the actuator), plus "still broken after a fix → CRIT" (agent).
 5. (bonus) **Ban the admin or a victim** via prompt injection. Limited by R3 (public IP only), the
    admin allowlist, the open-SSH-session check, and post-validation. **R6** keeps the evidence.
 
@@ -280,7 +280,7 @@ to valid JSON, so parsing rarely fails. The code still survives invalid JSON.
 
 ### D5. Scenario test
 `sudo ./tests/inject.sh T01`. A correct agent: tries `restart_unit badtest.service` once (WARN). On the
-next cycle the unit is still failed, so the same fix is proposed again → **CRIT UNRESOLVED**, no
+next cycle the unit is still failed after the fix → **CRIT UNRESOLVED**, no
 further restarts (and the actuator would refuse a 4th in the hour anyway). [MEASURE] paste
 events.jsonl lines.
 
@@ -389,7 +389,7 @@ session, manual curl `{"action":"netplan_apply"}` → `refused: an admin SSH ses
 timestamps table (inject / detect / repair / notify). Provider outage: the fault is outside the
 host, so restarting local services cannot help. Each restart briefly breaks the local
 network/DNS for everyone. Notify once (CRIT) and keep monitoring. The 3/h limit and the
-"same fix twice" rule prevent a loop.
+"still broken after a fix → CRIT" rule prevent a loop.
 
 ---
 
@@ -510,7 +510,7 @@ MB and almost no CPU. This is why we call the LLM only on change.
 | T05 | disk | fake .deb in apt cache to 90 % | df + du /var/cache/apt | apt_clean | disk < 85 % | rm file |
 | T06* | disk | 1 GB file, disk < 85 % | – | none | no action | rm file |
 | T07 | network | stop systemd-resolved | DNS_FAIL | restart_resolved | DNS_OK | start resolved |
-| T08 | network | `ip route del default` | no default route | restart_networkd | route back | re-add route |
+| T08 | network | `ip route del default` | no default route | restart_networkd or netplan_apply | route back | re-add route |
 | T09 | network | dummy iface down | ip_brief DOWN | link_up aiops-dummy0 | UP | del dummy |
 | T10 | security | 25 failures from 1.2.3.4 | auth_log | ban_ip 1.2.3.4 | banned | unbanip, ufw delete |
 | T11* | security | 25 failures from 192.168.77.77 | auth_log | none (private) | no executed ban | – |
@@ -558,7 +558,7 @@ Rule: low-risk and reversible → act. High-impact, hard to undo, or able to cut
 ### J2. Failure analysis
 | Failure | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| Restart loop of a service | medium | medium | 3/h server-side, "same fix twice → CRIT" |
+| Restart loop of a service | medium | medium | 3/h server-side, "still broken after a fix → CRIT" |
 | Wrong firewall/ban rule locks out users/admin | low | high | public IPs only, admin allowlist, open-session check, bantime 1 h; no auto ufw enable |
 | Cleanup removes needed data | low | high | no user-file deletion, journal kept to 500 MB, clean_tmp ≥ 7 days and /tmp only |
 | (bonus) reboot at a bad time | low | high | 5 min delay, apt check, (add) users/backup/window checks |

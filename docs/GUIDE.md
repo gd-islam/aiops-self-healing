@@ -457,7 +457,11 @@ this kind of argument in G4 and J3.
 1. `collect()` → hash (SHA-256) of the telemetry.
 2. If the hash is the **same as last time**, do nothing more. Nothing changed, so we save CPU.
 3. `triage()`: no signal → healthy. Otherwise, ask the LLM. If the status is `issue`, decide:
-   - same fix as the previous cycle → it did not work → **CRIT "UNRESOLVED"**, do not repeat;
+   - a fix was applied in the previous cycle and there is **still** a problem → the fix did not
+     work → **CRIT "UNRESOLVED"**, and no new fix until the problem is gone (a human decides).
+     (First version: only "the *same* fix proposed twice" escalated. In test T04 the model then
+     alternated `apt_clean` → `journal_vacuum` → `apt_clean` on a disk they could not free, and
+     never escalated. Checking "still broken after *any* fix" closed that hole.);
    - no action / not allowlisted / confidence < 0.7 / tried 3× this hour / post-validation fails
      → **CRIT** with the reason (for disk, the message includes the **largest directories**);
    - otherwise → run it, send **WARN** with the result, remember it in `last_fix`, and set `seen = None`
@@ -593,7 +597,7 @@ incident. So it is notify only (CRIT), and a human decides.
 
 **Provider outage (upstream cable)?** Link up, route present, but no ping and no DNS. Restarting
 local services cannot fix the ISP. So the correct behaviour is one CRIT, then wait, not a restart
-loop. Our "same fix twice → stop" rule and the 3/hour limit guarantee that.
+loop. Our "still broken after a fix → stop" rule and the 3/hour limit guarantee that.
 
 **`ufw allow in on lxdbr0` vs `ufw route allow in on lxdbr0`?** The first is for traffic **to
 the host** (INPUT). The second is for traffic **through the host** to elsewhere (FORWARD).
