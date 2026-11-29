@@ -68,7 +68,7 @@ if ! [ -x /usr/local/bin/ollama ] || ! systemctl cat ollama.service >/dev/null 2
     TARBALL=.cache/ollama-linux-amd64.tar.zst
     for n in $(seq 100); do
         curl -fL -C - --connect-timeout 20 --speed-limit 1000 --speed-time 60 -o $TARBALL \
-            https://ollama.com/download/ollama-linux-amd64.tar.zst
+            https://ollama.com/download/ollama-linux-amd64.tar.zst || true
         zstd -tq $TARBALL 2>/dev/null && break       # complete and not corrupted -> done
         echo "...download cut, resuming ($n)"; sleep 5
     done
