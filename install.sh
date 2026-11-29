@@ -98,9 +98,12 @@ step "6/8 Actuator service (host, root)"
 install -m750 host/aiops-actuator.py /usr/local/bin/aiops-actuator
 install -m644 host/aiops-actuator.service /etc/systemd/system/aiops-actuator.service
 for f in audit events; do
-    touch /var/log/aiops/$f.jsonl
-    chmod 600 /var/log/aiops/$f.jsonl
-    chattr +a /var/log/aiops/$f.jsonl 2>/dev/null || echo "(chattr +a not supported on this filesystem)"
+    # only the first time: once a log is append-only (chattr +a) even root cannot chmod it
+    if [ ! -f /var/log/aiops/$f.jsonl ]; then
+        touch /var/log/aiops/$f.jsonl
+        chmod 600 /var/log/aiops/$f.jsonl
+        chattr +a /var/log/aiops/$f.jsonl 2>/dev/null || echo "(chattr +a not supported on this filesystem)"
+    fi
 done
 systemctl daemon-reload
 systemctl enable aiops-actuator >/dev/null 2>&1
