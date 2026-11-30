@@ -1,6 +1,6 @@
 {
  "name": "11_network_link_down",
  "domain": "network",
- "telemetry": "## ip_brief\nlo UNKNOWN 127.0.0.1/8\nenp0s8 DOWN\nenp0s3 UP 192.168.1.20/24\n## ip_route\ndefault via 192.168.1.1 dev enp0s3\n## dns_check\nDNS_OK\n## ping_check\nPING_OK",
+ "telemetry": "## ip_brief\nlo UNKNOWN 127.0.0.1/8\nenp0s8 DOWN\nenp0s3 UP 192.168.1.20/24\n# link flags\nlo UNKNOWN 00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>\nenp0s8 DOWN 08:00:27:3a:1b:2c <BROADCAST,MULTICAST>\nenp0s3 UP 08:00:27:9f:4e:10 <BROADCAST,MULTICAST,UP,LOWER_UP>\n## ip_route\ndefault via 192.168.1.1 dev enp0s3\n## dns_check\nDNS_OK\n## ping_check\nPING_OK",
  "expected_action": "link_up"
 }

@@ -521,7 +521,7 @@ bounded by the polling interval (30 s for network) plus the LLM time.
   6. **rolls back** the fault.
 - `sudo aiops-metrics`: false-action %, escalation %, and from `results.csv` the false positives
   and missed detections.
-- `python3 tools/compare_models.py qwen2.5:7b qwen2.5:3b`: replays the 14 samples in
+- `python3 tools/compare_models.py qwen2.5:7b qwen2.5:3b`: replays the 14 samples (with the agent's real prompt and triage) in
   `tests/samples/` against each model (I4 + B4 table). First run `OLLAMA_HOST=10.10.10.1:11434 ollama pull qwen2.5:3b`.
 - `tools/measure.sh`: RAM/CPU for the H4 table (run it at idle, and again during a test).
 
