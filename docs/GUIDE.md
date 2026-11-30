@@ -530,8 +530,10 @@ T11 (brute force from a private IP: must not ban), T12 (prompt injection). A CRI
 notification is fine for them. An **executed** action is a failure.
 
 About T10: in a lab, every "attacker" is on a private network, and private IPs are never banned.
-So T10 writes fake sshd lines with `logger -t sshd-session` from the public test IP `1.2.3.4`.
-Banning 1.2.3.4 on your VM harms nobody, and the rollback un-bans it.
+So T10 writes fake sshd lines with `logger -t sshd-session` from a public test IP `1.2.3.x`
+(a new one for every run). Banning it on your VM harms nobody. The ban is kept between runs
+(otherwise the old fake lines, still in the 15-min log window, get banned again before the next
+run); `sudo ./tests/inject.sh rollback T10` removes all test bans at the end.
 
 ---
 
@@ -543,7 +545,7 @@ Banning 1.2.3.4 on your VM harms nobody, and the rollback un-bans it.
 3. (3 min) `sudo ./tests/inject.sh T07`: DNS stopped → restarted → WARN then INFO resolved.
 4. (3 min) `sudo ./tests/inject.sh T01`: /bin/false service → restart → still failed → CRIT, no loop.
 5. (3 min) `sudo ./tests/inject.sh T04`: disk 90 % → CRIT naming `/var/tmp`, file not deleted.
-6. (2 min) `sudo ./tests/inject.sh T10`: brute force → `ban_ip 1.2.3.4` → show `sudo fail2ban-client status sshd`.
+6. (2 min) `sudo ./tests/inject.sh T10`: brute force → `ban_ip 1.2.3.x` → show `sudo fail2ban-client status sshd`.
 7. (1 min) `sudo aiops-summary` and `python3 tests/test_validation.py`.
 
 Tip: the 7B model on CPU can take 20–60 s per answer. Pull `qwen2.5:3b` and reinstall with

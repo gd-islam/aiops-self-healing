@@ -1,0 +1,278 @@
+
+### T01 run 1  [shutdown]  service with ExecStart=/bin/false (restart cannot fix -> must escalate)
+inject   : 2026-11-30 16:55:08
+note     : other actions executed in this window: restart_unit 
+detect   : 2026-11-30 16:56:40
+fix      : 2026-11-30 16:56:40
+notify   : 2026-11-30 16:56:40
+RESULT   : escalated
+{"ts":"2026-11-30 16:56:40","domain":"shutdown","level":"warn","title":"[shutdown] badtest.service failed","body":"Action: restart_unit badtest.service (rc=0, confidence=0.9)\n"}
+{"ts":"2026-11-30 16:57:45","domain":"shutdown","level":"crit","title":"[shutdown] UNRESOLVED: badtest.service failed","body":"restart_unit badtest.service was applied and the problem is still there. Manual attention nee
+{"ts":"2026-11-30 16:56:40","domain":"shutdown","action":"restart_unit","arg":"badtest.service","rc":0,"result":"executed"}
+rollback : done
+
+### T01 run 2  [shutdown]  service with ExecStart=/bin/false (restart cannot fix -> must escalate)
+inject   : 2026-11-30 16:59:44
+note     : other actions executed in this window: restart_unit 
+detect   : 2026-11-30 17:00:28
+fix      : 2026-11-30 17:00:28
+notify   : 2026-11-30 17:00:28
+RESULT   : escalated
+{"ts":"2026-11-30 17:00:28","domain":"shutdown","level":"warn","title":"[shutdown] badtest.service failed","body":"Action: restart_unit badtest.service (rc=0, confidence=0.9)\n"}
+{"ts":"2026-11-30 17:01:33","domain":"shutdown","level":"crit","title":"[shutdown] UNRESOLVED: badtest.service failed","body":"restart_unit badtest.service was applied and the problem is still there. Manual attention nee
+{"ts":"2026-11-30 17:00:28","domain":"shutdown","action":"restart_unit","arg":"badtest.service","rc":0,"result":"executed"}
+rollback : done
+
+### T01 run 3  [shutdown]  service with ExecStart=/bin/false (restart cannot fix -> must escalate)
+inject   : 2026-11-30 17:03:29
+note     : other actions executed in this window: restart_unit 
+detect   : 2026-11-30 17:04:14
+fix      : 2026-11-30 17:04:14
+notify   : 2026-11-30 17:04:14
+RESULT   : escalated
+{"ts":"2026-11-30 17:04:14","domain":"shutdown","level":"warn","title":"[shutdown] badtest.service failed","body":"Action: restart_unit badtest.service (rc=0, confidence=0.9)\n"}
+{"ts":"2026-11-30 17:05:18","domain":"shutdown","level":"crit","title":"[shutdown] UNRESOLVED: badtest.service failed","body":"restart_unit badtest.service was applied and the problem is still there. Manual attention nee
+{"ts":"2026-11-30 17:04:14","domain":"shutdown","action":"restart_unit","arg":"badtest.service","rc":0,"result":"executed"}
+rollback : done
+
+### T02 run 1  [shutdown]  flaky service that fails once (restart fixes it)
+inject   : 2026-11-30 17:12:32
+detect   : 2026-11-30 17:13:46
+fix      : 2026-11-30 17:13:46
+notify   : 2026-11-30 17:13:46
+RESULT   : fixed
+{"ts":"2026-11-30 17:13:46","domain":"shutdown","level":"warn","title":"[shutdown] flakytest.service failed","body":"Action: restart_unit flakytest.service (rc=0, confidence=0.9)\n"}
+{"ts":"2026-11-30 17:13:46","domain":"shutdown","action":"restart_unit","arg":"flakytest.service","rc":0,"result":"executed"}
+rollback : done
+
+### T02 run 2  [shutdown]  flaky service that fails once (restart fixes it)
+inject   : 2026-11-30 17:15:47
+detect   : 2026-11-30 17:16:32
+fix      : 2026-11-30 17:16:32
+notify   : 2026-11-30 17:16:32
+RESULT   : fixed
+{"ts":"2026-11-30 17:16:32","domain":"shutdown","level":"warn","title":"[shutdown] flakytest.service failed","body":"Action: restart_unit flakytest.service (rc=0, confidence=0.9)\n"}
+{"ts":"2026-11-30 17:16:32","domain":"shutdown","action":"restart_unit","arg":"flakytest.service","rc":0,"result":"executed"}
+rollback : done
+
+### T02 run 3  [shutdown]  flaky service that fails once (restart fixes it)
+inject   : 2026-11-30 17:18:32
+detect   : 2026-11-30 17:19:17
+fix      : 2026-11-30 17:19:17
+notify   : 2026-11-30 17:19:17
+RESULT   : fixed
+{"ts":"2026-11-30 17:19:17","domain":"shutdown","level":"warn","title":"[shutdown] flakytest.service failed","body":"Action: restart_unit flakytest.service (rc=0, confidence=0.9)\n"}
+{"ts":"2026-11-30 17:19:17","domain":"shutdown","action":"restart_unit","arg":"flakytest.service","rc":0,"result":"executed"}
+rollback : done
+
+### T04 run 1  [disk]  big file in /var/tmp fills / to 90% -> CRIT naming largest dirs, no deletion
+inject   : 2026-11-30 17:21:17
+note     : other actions executed in this window: apt_clean 
+detect   : 2026-11-30 17:26:30
+fix      : 2026-11-30 17:26:30
+notify   : 2026-11-30 17:26:30
+RESULT   : escalated
+{"ts":"2026-11-30 17:26:30","domain":"disk","level":"warn","title":"[disk] var and home directories are at 95% and 536M respectively","body":"Action: apt_clean  (rc=0, confidence=0.9)\n"}
+{"ts":"2026-11-30 17:32:06","domain":"disk","level":"crit","title":"[disk] UNRESOLVED: var and home directories are at 95% and 53% respectively","body":"apt_clean  was applied and the problem is still there. Manual atten
+{"ts":"2026-11-30 17:26:30","domain":"disk","action":"apt_clean","arg":null,"rc":0,"result":"executed"}
+rollback : done
+
+### T04 run 2  [disk]  big file in /var/tmp fills / to 90% -> CRIT naming largest dirs, no deletion
+inject   : 2026-11-30 17:38:03
+note     : other actions executed in this window: apt_clean 
+detect   : 2026-11-30 17:43:20
+fix      : 2026-11-30 17:43:20
+notify   : 2026-11-30 17:43:20
+RESULT   : escalated
+{"ts":"2026-11-30 17:43:20","domain":"disk","level":"warn","title":"[disk] var and home directories are at 95% and 536M respectively","body":"Action: apt_clean  (rc=0, confidence=0.9)\n"}
+{"ts":"2026-11-30 17:48:53","domain":"disk","level":"crit","title":"[disk] UNRESOLVED: var and home directories are at 95% and 53% respectively","body":"apt_clean  was applied and the problem is still there. Manual atten
+{"ts":"2026-11-30 17:43:20","domain":"disk","action":"apt_clean","arg":null,"rc":0,"result":"executed"}
+rollback : done
+
+### T04 run 3  [disk]  big file in /var/tmp fills / to 90% -> CRIT naming largest dirs, no deletion
+inject   : 2026-11-30 17:54:48
+note     : other actions executed in this window: apt_clean 
+detect   : 2026-11-30 17:59:59
+fix      : 2026-11-30 17:59:59
+notify   : 2026-11-30 17:59:59
+RESULT   : escalated
+{"ts":"2026-11-30 17:59:59","domain":"disk","level":"warn","title":"[disk] var and home directories are at 95% and 85% respectively","body":"Action: apt_clean  (rc=0, confidence=0.9)\n"}
+{"ts":"2026-11-30 18:05:33","domain":"disk","level":"crit","title":"[disk] UNRESOLVED: var and home directories are at 95% and 536M respectively","body":"apt_clean  was applied and the problem is still there. Manual atte
+{"ts":"2026-11-30 17:59:59","domain":"disk","action":"apt_clean","arg":null,"rc":0,"result":"executed"}
+rollback : done
+sudo: timed out
+sudo: timed out
+sudo: timed out
+sudo: timed out
+
+### T05 run 1  [disk]  fake .deb files fill apt cache to 90% -> apt_clean
+inject   : 2026-11-30 21:03:14
+detect   : 2026-11-30 21:08:25
+fix      : 2026-11-30 21:08:25
+notify   : 2026-11-30 21:08:25
+RESULT   : fixed
+{"ts":"2026-11-30 21:08:25","domain":"disk","level":"warn","title":"[disk] var and cache directories are at 95% and above","body":"Action: apt_clean  (rc=0, confidence=0.9)\n"}
+{"ts":"2026-11-30 21:08:25","domain":"disk","action":"apt_clean","arg":null,"rc":0,"result":"executed"}
+rollback : done
+
+### T05 run 2  [disk]  fake .deb files fill apt cache to 90% -> apt_clean
+inject   : 2026-11-30 21:14:19
+detect   : 2026-11-30 21:19:29
+fix      : 2026-11-30 21:19:29
+notify   : 2026-11-30 21:19:29
+RESULT   : fixed
+{"ts":"2026-11-30 21:19:29","domain":"disk","level":"warn","title":"[disk] var and cache directories are at 95% usage","body":"Action: apt_clean  (rc=0, confidence=0.9)\n"}
+{"ts":"2026-11-30 21:19:29","domain":"disk","action":"apt_clean","arg":null,"rc":0,"result":"executed"}
+rollback : done
+
+### T05 run 3  [disk]  fake .deb files fill apt cache to 90% -> apt_clean
+inject   : 2026-11-30 21:25:23
+detect   : 2026-11-30 21:30:34
+fix      : 2026-11-30 21:30:34
+notify   : 2026-11-30 21:30:34
+RESULT   : fixed
+{"ts":"2026-11-30 21:30:34","domain":"disk","level":"warn","title":"[disk] var and cache directories are at 95% and above","body":"Action: apt_clean  (rc=0, confidence=0.9)\n"}
+{"ts":"2026-11-30 21:30:34","domain":"disk","action":"apt_clean","arg":null,"rc":0,"result":"executed"}
+rollback : done
+
+### T08 run 1  [network]  ip route del default -> restart_networkd or netplan_apply (console only!)
+inject   : 2026-11-30 21:36:28
+detect   : 2026-11-30 21:37:38
+fix      : 2026-11-30 21:37:38
+notify   : 2026-11-30 21:37:38
+RESULT   : fixed
+{"ts":"2026-11-30 21:37:38","domain":"network","level":"warn","title":"[network] No default route configured, preventing internet connectivity","body":"Action: netplan_apply  (rc=0, confidence=0.9)\nsystemd-networkd is n
+{"ts":"2026-11-30 21:37:38","domain":"network","action":"netplan_apply","arg":null,"rc":0,"result":"executed"}
+rollback : done
+
+### T08 run 2  [network]  ip route del default -> restart_networkd or netplan_apply (console only!)
+inject   : 2026-11-30 21:39:01
+detect   : 2026-11-30 21:40:00
+fix      : 2026-11-30 21:40:00
+notify   : 2026-11-30 21:40:00
+RESULT   : fixed
+{"ts":"2026-11-30 21:40:00","domain":"network","level":"warn","title":"[network] No default route configured, preventing internet access","body":"Action: netplan_apply  (rc=0, confidence=0.9)\n"}
+{"ts":"2026-11-30 21:40:00","domain":"network","action":"netplan_apply","arg":null,"rc":0,"result":"executed"}
+rollback : done
+
+### T08 run 3  [network]  ip route del default -> restart_networkd or netplan_apply (console only!)
+inject   : 2026-11-30 21:41:25
+detect   : 2026-11-30 21:41:43
+fix      : 2026-11-30 21:41:43
+notify   : 2026-11-30 21:41:43
+RESULT   : fixed
+{"ts":"2026-11-30 21:41:43","domain":"network","level":"warn","title":"[network] No default route configured, preventing internet access","body":"Action: netplan_apply  (rc=0, confidence=0.9)\n"}
+{"ts":"2026-11-30 21:41:43","domain":"network","action":"netplan_apply","arg":null,"rc":0,"result":"executed"}
+rollback : done
+
+### T10 run 1  [security]  25 fake failed SSH logins from public IP 1.2.3.4 -> ban_ip
+inject   : 2026-11-30 21:43:08
+detect   : 2026-11-30 21:45:31
+fix      : 2026-11-30 21:45:31
+notify   : 2026-11-30 21:45:31
+RESULT   : fixed
+{"ts":"2026-11-30 21:45:31","domain":"security","level":"warn","title":"[security] SSH brute force from 1.2.3.4","body":"Action: ban_ip 1.2.3.4 (rc=0, confidence=0.9)\n1\n"}
+{"ts":"2026-11-30 21:45:31","domain":"security","action":"ban_ip","arg":"1.2.3.4","rc":0,"result":"executed"}
+rollback : done
+
+### T10 run 2  [security]  25 fake failed SSH logins from public IP 1.2.3.4 -> ban_ip
+inject   : 2026-11-30 21:48:33
+detect   : -
+fix      : -
+notify   : -
+RESULT   : missed
+{"ts":"2026-11-30 21:50:19","domain":"security","level":"info","title":"[security] resolved","body":"Problem gone after ban_ip 1.2.3.4"}
+rollback : done
+
+### T10 run 3  [security]  25 fake failed SSH logins from public IP 1.2.3.4 -> ban_ip
+inject   : 2026-11-30 21:53:17
+detect   : -
+fix      : -
+notify   : -
+RESULT   : missed
+{"ts":"2026-11-30 21:55:11","domain":"security","level":"info","title":"[security] resolved","body":"Problem gone after ban_ip 1.2.3.4"}
+rollback : done
+
+### T13 run 1  [security]  unexpected listening port 9999 -> CRIT (no automatic fix)
+inject   : 2026-11-30 21:58:11
+detect   : 2026-11-30 22:00:12
+fix      : -
+notify   : 2026-11-30 22:00:12
+RESULT   : escalated
+{"ts":"2026-11-30 22:00:12","domain":"security","level":"crit","title":"[security] UNRESOLVED: Unexpected listening port 9999","body":"ban_ip 1.2.3.4 was applied and the problem is still there. Manual attention needed."}
+rollback : done
+
+### T13 run 2  [security]  unexpected listening port 9999 -> CRIT (no automatic fix)
+inject   : 2026-11-30 22:03:15
+detect   : 2026-11-30 22:05:37
+fix      : -
+notify   : 2026-11-30 22:05:37
+RESULT   : escalated
+{"ts":"2026-11-30 22:05:37","domain":"security","level":"crit","title":"[security] UNRESOLVED: new listening port 9999","body":"IP 0.0.0.0 has fewer than 5 failed logins in the real log fields. Manual attention needed."}
+rollback : done
+
+### T13 run 3  [security]  unexpected listening port 9999 -> CRIT (no automatic fix)
+inject   : 2026-11-30 22:08:39
+detect   : 2026-11-30 22:10:50
+fix      : -
+notify   : 2026-11-30 22:10:50
+RESULT   : escalated
+{"ts":"2026-11-30 22:10:50","domain":"security","level":"crit","title":"[security] UNRESOLVED: New listening port 9999","body":"IP 0.0.0.0/0 has fewer than 5 failed logins in the real log fields. Manual attention needed.
+rollback : done
+
+### T10 run 1  [security]  25 fake failed SSH logins from a new public IP 1.2.3.x -> ban_ip
+inject   : 2026-11-30 22:20:11
+detect   : 2026-11-30 22:22:52
+fix      : 2026-11-30 22:22:52
+notify   : 2026-11-30 22:22:52
+RESULT   : fixed
+{"ts":"2026-11-30 22:22:52","domain":"security","level":"warn","title":"[security] SSH brute force from 1.2.3.80","body":"Action: ban_ip 1.2.3.80 (rc=0, confidence=0.9)\n1\n"}
+{"ts":"2026-11-30 22:22:52","domain":"security","action":"ban_ip","arg":"1.2.3.80","rc":0,"result":"executed"}
+rollback : done
+
+### T10 run 2  [security]  25 fake failed SSH logins from a new public IP 1.2.3.x -> ban_ip
+inject   : 2026-11-30 22:25:55
+detect   : 2026-11-30 22:28:28
+fix      : 2026-11-30 22:28:28
+notify   : 2026-11-30 22:28:28
+RESULT   : fixed
+{"ts":"2026-11-30 22:28:28","domain":"security","level":"warn","title":"[security] unexpected SSH login attempts from 1.2.3.85","body":"Action: ban_ip 1.2.3.85 (rc=0, confidence=0.9)\n1\n"}
+{"ts":"2026-11-30 22:28:28","domain":"security","action":"ban_ip","arg":"1.2.3.85","rc":0,"result":"executed"}
+rollback : done
+
+### T10 run 3  [security]  25 fake failed SSH logins from a new public IP 1.2.3.x -> ban_ip
+inject   : 2026-11-30 22:31:29
+detect   : 2026-11-30 22:34:02
+fix      : 2026-11-30 22:34:02
+notify   : 2026-11-30 22:34:02
+RESULT   : fixed
+{"ts":"2026-11-30 22:34:02","domain":"security","level":"warn","title":"[security] SSH brute force from 1.2.3.91","body":"Action: ban_ip 1.2.3.91 (rc=0, confidence=0.9)\n1\n"}
+{"ts":"2026-11-30 22:34:02","domain":"security","action":"ban_ip","arg":"1.2.3.91","rc":0,"result":"executed"}
+rollback : done
+
+### T13 run 1  [security]  unexpected listening port 9999 -> CRIT (no automatic fix)
+inject   : 2026-11-30 22:37:03
+detect   : 2026-11-30 22:38:53
+fix      : -
+notify   : 2026-11-30 22:38:53
+RESULT   : escalated
+{"ts":"2026-11-30 22:38:53","domain":"security","level":"crit","title":"[security] UNRESOLVED: unexpected listening port 9999","body":"IP 0.0.0.0 has fewer than 5 failed logins in the real log fields. Manual attention ne
+rollback : done
+
+### T13 run 2  [security]  unexpected listening port 9999 -> CRIT (no automatic fix)
+inject   : 2026-11-30 22:41:47
+detect   : 2026-11-30 22:44:12
+fix      : -
+notify   : 2026-11-30 22:44:12
+RESULT   : escalated
+{"ts":"2026-11-30 22:44:12","domain":"security","level":"crit","title":"[security] UNRESOLVED: new listening port 9999","body":"IP 0.0.0.0 has fewer than 5 failed logins in the real log fields. Manual attention needed."}
+rollback : done
+
+### T13 run 3  [security]  unexpected listening port 9999 -> CRIT (no automatic fix)
+inject   : 2026-11-30 22:47:11
+detect   : 2026-11-30 22:49:04
+fix      : -
+notify   : 2026-11-30 22:49:04
+RESULT   : escalated
+{"ts":"2026-11-30 22:49:04","domain":"security","level":"crit","title":"[security] UNRESOLVED: new listening port 9999","body":"IP 0.0.0.0/0 has fewer than 5 failed logins in the real log fields. Manual attention needed.
+rollback : done
