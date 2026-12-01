@@ -1,0 +1,104 @@
+collected 2026-12-01 13:35:37 on islam02700-Acs
+
+===== B2 listening sockets (11434 / 8765) =====
+tcp   LISTEN 0      5                              10.10.10.1:8765       0.0.0.0:*    users:(("python3",pid=5844,fd=3))                      
+tcp   LISTEN 0      4096                           10.10.10.1:11434      0.0.0.0:*    users:(("ollama",pid=5838,fd=4))                       
+
+===== C2 disk cert + network token (expect err auth) =====
+{"err": "auth"}
+
+===== C5 append-only audit log =====
+-----a--------e------- /var/log/aiops/audit.jsonl
+-----a--------e------- /var/log/aiops/events.jsonl
+sh: 1: cannot create /var/log/aiops/audit.jsonl: Operation not permitted
+drwx------ 2 root root 4096 Nov 29 16:29 /var/log/aiops
+total 64
+-rw------- 1 root root 11488 Dec  1 06:30 audit.jsonl
+-rw------- 1 root root 45733 Dec  1 06:31 events.jsonl
+
+===== D2 previous boot: stop jobs / timeouts =====
+
+===== E3 clean_tmp 7 =====
+{"rc": 0, "out": "/tmp/aiops-old-test.txt\n"}
+/tmp/aiops-new-test.txt
+
+===== F3 netplan_apply while an SSH session is open =====
+SKIPPED: no SSH session open. Re-run from 'ssh localhost' to test this.
+
+===== G5 schedule_reboot while unattended-upgrade runs (expect refused) =====
+1745 /usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal
+6259 /usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal
+6858 /usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal
+7773 /usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal
+8215 /usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal
+{"rc": -1, "out": "refused: package manager is running, retry later"}
+who: 1000 
+
+===== H3 aiops-summary =====
+=== AIOps summary, last 24 h (since 2026-11-30 13:35:41) ===
+
+Events per domain and level:
+  domain      info  warn  crit
+  shutdown      26    26     5
+  disk           6     6     3
+  network        7     7     1
+  security       7     8     7
+
+Last five fixes:
+  2026-12-01 05:10:52  shutdown: cancel_jobs  rc=0
+  2026-12-01 05:40:53  shutdown: cancel_jobs  rc=0
+  2026-12-01 06:00:51  shutdown: reset_failed  rc=0
+  2026-12-01 06:30:52  shutdown: reset_failed  rc=0
+  2026-12-01 13:35:38  disk: clean_tmp 7 rc=0
+
+Unresolved CRITICAL events:
+  2026-11-30 22:38:53  [security] UNRESOLVED: unexpected listening port 9999
+      IP 0.0.0.0 has fewer than 5 failed logins in the real log fields. Manual attention needed.
+  2026-11-30 22:44:12  [security] UNRESOLVED: new listening port 9999
+      IP 0.0.0.0 has fewer than 5 failed logins in the real log fields. Manual attention needed.
+  2026-11-30 22:49:04  [security] UNRESOLVED: new listening port 9999
+      IP 0.0.0.0/0 has fewer than 5 failed logins in the real log fields. Manual attention needed.
+
+===== H4 resources at idle =====
+=== 2026-12-01 13:35:41 ===
+component                    RAM_MB    CPU_%
+ollama                           37      0,0
+aiops-actuator                   26      0,0
+4 containers (cgroup)           673  see top
+Tip: 'sudo top -b -n1 | head -20' or 'lxc info aiops-disk' for details.
+
+===== A6 + H4 during an LLM call =====
+NAME          ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+qwen2.5:3b    357c53fb659c    2.2 GB    100% CPU     4096       llamacpp    4 minutes from now    
+=== 2026-12-01 13:35:48 ===
+component                    RAM_MB    CPU_%
+ollama                         2103    140,0
+aiops-actuator                   26      0,0
+4 containers (cgroup)           676  see top
+Tip: 'sudo top -b -n1 | head -20' or 'lxc info aiops-disk' for details.
+top - 13:35:49 up 5 min,  1 user,  load average: 1,39, 0,95, 0,50
+Tâches: 436 total,   3 en cours, 433 en veille,   0 arrêté,   0 zombie
+%Cpu(s): 81,1 ut,  7,4 sy,  0,0 ni, 11,5 id,  0,0 wa,  0,0 hi,  0,0 si,  0,0 st 
+MiB Mem :  14997,5 total,   2179,5 libr,   7019,5 util,   6550,7 tamp/cache     
+MiB Éch:   4096,0 total,   4077,5 libr,     18,5 util.   7978,0 dispo Mem 
+
+    PID UTIL.     PR  NI    VIRT    RES    SHR S  %CPU  %MEM    TEMPS+ COM.
+  11456 ollama    20   0 2979580   2,0g  16732 R 320,0  13,8   0:14.50 llama-s+
+  10703 islam02+  20   0   56,5g 455776 150712 R 100,0   3,0   0:17.14 Isolate+
+   8575 islam02+  20   0 4445500 634356 254196 S  73,3   4,1   0:31.22 firefox
+  11686 root      20   0   14044   6536   4336 R  13,3   0,0   0:00.05 top
+   2303 islam02+  20   0 5433468 247740 142672 S   6,7   1,6   0:15.39 gnome-s+
+      1 root      20   0   27000  17760  11284 S   0,0   0,1   0:02.00 systemd
+      2 root      20   0       0      0      0 S   0,0   0,0   0:00.00 kthreadd
+      3 root      20   0       0      0      0 S   0,0   0,0   0:00.00 pool_wo+
+
+===== H2 actuator down for 120 s, agent backoff =====
+stopped 13:36:18
+started 13:38:18
+Dec 01 12:36:29 aiops-network python3[341]: 12:36:29 [network] error: URLError(ConnectionRefusedError(111, 'Connection refused')); retry in 5s
+Dec 01 12:36:34 aiops-network python3[341]: 12:36:34 [network] error: URLError(ConnectionRefusedError(111, 'Connection refused')); retry in 10s
+Dec 01 12:36:44 aiops-network python3[341]: 12:36:44 [network] error: URLError(ConnectionRefusedError(111, 'Connection refused')); retry in 20s
+Dec 01 12:37:04 aiops-network python3[341]: 12:37:04 [network] error: URLError(ConnectionRefusedError(111, 'Connection refused')); retry in 40s
+Dec 01 12:37:44 aiops-network python3[341]: 12:37:44 [network] error: URLError(ConnectionRefusedError(111, 'Connection refused')); retry in 80s
+
+done -> tests/evidence/06-proofs.txt

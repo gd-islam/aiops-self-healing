@@ -1,0 +1,40 @@
+
+===== H1 boot: uptime, containers, start order =====
+2026-12-01 13:43:36
++----------------+---------+---------------------+
+|      NAME      |  STATE  |        IPV4         |
++----------------+---------+---------------------+
+| aiops-disk     | RUNNING | 10.10.10.114 (eth0) |
++----------------+---------+---------------------+
+| aiops-network  | RUNNING | 10.10.10.125 (eth0) |
++----------------+---------+---------------------+
+| aiops-security | RUNNING | 10.10.10.238 (eth0) |
++----------------+---------+---------------------+
+| aiops-shutdown | RUNNING | 10.10.10.122 (eth0) |
++----------------+---------+---------------------+
+déc. 01 13:43:43.679985 islam02700-Acs systemd[1]: Started snap.lxd.daemon.service - Service for snap application lxd.daemon.
+déc. 01 13:43:45.491451 islam02700-Acs lxd.daemon[2471]: => Starting LXCFS
+déc. 01 13:43:45.508894 islam02700-Acs lxd.daemon[3662]: Starting LXCFS at lxcfs
+déc. 01 13:43:46.523292 islam02700-Acs lxd.daemon[2471]: => Starting LXD
+déc. 01 13:43:47.541542 islam02700-Acs systemd[1]: Started aiops-actuator.service - AIOps actuator (allowlisted host actions for the LXC agents).
+déc. 01 13:43:47.553833 islam02700-Acs systemd[1]: Started ollama.service - Ollama Service.
+déc. 01 13:43:52.901775 islam02700-Acs systemd[1]: Started aiops-actuator.service - AIOps actuator (allowlisted host actions for the LXC agents).
+déc. 01 13:43:52.905128 islam02700-Acs systemd[1]: Started ollama.service - Ollama Service.
+déc. 01 13:43:52.952177 islam02700-Acs ollama[5674]: time=2026-12-01T13:43:52.952+01:00 level=INFO source=routes.go:2546 msg="Listening on 10.10.10.1:11434 (version 0.40.19)"
+déc. 01 13:43:53.045065 islam02700-Acs python3[5673]: aiops-actuator listening on https://10.10.10.1:8765
+--- aiops-shutdown
+Dec 01 12:43:56.570875 aiops-shutdown systemd[1]: Started aiops-agent.service - AIOps agent.
+Dec 01 12:43:57.764348 aiops-shutdown python3[340]: 12:43:57 [shutdown] agent started, model qwen2.5:3b interval 60
+Dec 01 12:43:58.187326 aiops-shutdown python3[340]: 12:43:58 [shutdown] triage: no signal -> healthy (LLM not called)
+--- aiops-disk
+Dec 01 12:44:04.355438 aiops-disk systemd[1]: Started aiops-agent.service - AIOps agent.
+Dec 01 12:44:06.961982 aiops-disk python3[340]: 12:44:06 [disk] agent started, model qwen2.5:3b interval 300
+Dec 01 12:44:16.547855 aiops-disk python3[340]: 12:44:16 [disk] triage: no signal -> healthy (LLM not called)
+--- aiops-network
+Dec 01 12:44:08.227447 aiops-network systemd[1]: Started aiops-agent.service - AIOps agent.
+Dec 01 12:44:09.853231 aiops-network python3[341]: 12:44:09 [network] agent started, model qwen2.5:3b interval 30
+Dec 01 12:44:11.238298 aiops-network python3[341]: 12:44:11 [network] triage: no signal -> healthy (LLM not called)
+--- aiops-security
+Dec 01 12:44:14.065417 aiops-security systemd[1]: Started aiops-agent.service - AIOps agent.
+Dec 01 12:44:15.272724 aiops-security python3[341]: 12:44:15 [security] agent started, model qwen2.5:3b interval 120
+Dec 01 12:44:16.333376 aiops-security python3[341]: 12:44:16 [security] triage: no signal -> healthy (LLM not called)

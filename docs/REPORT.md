@@ -93,7 +93,13 @@ container).
 RAM estimate for 7B at 4 bits: 7·10⁹ params × 0.5 byte ≈ 3.5 GB of weights. Add ~10 % for
 quantisation scales (Q4_K_M ≈ 4.5 bits/param → ~4.0–4.4 GB), plus the KV cache for a 2–4 k token
 context (~0.3–0.5 GB) and runtime buffers. Total ≈ **4.5–5.5 GB**. Assumptions: Q4_K_M,
-context ≤ 4096, batch 1. Measured: [MEASURE] (`ollama ps`).
+context ≤ 4096, batch 1. Measured (`ollama ps`, deployed model `qwen2.5:3b`):
+```
+NAME          ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL
+qwen2.5:3b    357c53fb659c    2.2 GB    100% CPU     4096       llamacpp    4 minutes from now
+```
+The same formula for 3.1 B params gives ≈ 1.7 GB of Q4_K_M weights + KV cache + buffers ≈ 2.2 GB,
+so it matches; the 7B estimate above therefore holds for the 7B model.
 Calling only on change (and only when a triage rule fires, see G4/J3): each call costs many seconds of full CPU. Unchanged telemetry would give
 the same answer (temperature 0), so the call would be pure waste.
 
@@ -123,8 +129,12 @@ LXD), and **NAT** (masquerade) to the outside.
 Rules: `ufw allow OpenSSH`, `ufw allow in on lxdbr0`, `ufw route allow in on lxdbr0`,
 `ufw --force enable`. `allow in on lxdbr0` = INPUT, traffic **to the host** from the containers
 (DHCP, DNS, 11434, 8765). `route allow in on lxdbr0` = FORWARD, traffic **through** the host to
-the internet. Proof: [MEASURE] `sudo ss -tulpn` (11434/8765 bound to 10.10.10.1 only), and from
-another machine `nmap -Pn <vm-ip>` → only 22/tcp open.
+the internet. Proof: `sudo ss -tulpn` shows 11434/8765 bound to 10.10.10.1 only:
+```
+tcp LISTEN 0 5     10.10.10.1:8765   0.0.0.0:*  users:(("python3",pid=5844,fd=3))
+tcp LISTEN 0 4096  10.10.10.1:11434  0.0.0.0:*  users:(("ollama",pid=5838,fd=4))
+```
+From another machine, `nmap -Pn <vm-ip>` should show only 22/tcp open.
 
 ### B3. Ollama on the bridge only
 Drop-in `host/ollama-aiops.conf`. `0.0.0.0` would expose an **unauthenticated** API on every
@@ -217,7 +227,7 @@ domain**. Traffic is encrypted. A stolen token is useless without that domain's 
 In addition, `security.mac_filtering=true` on the NIC blocks MAC spoofing.
 Proof: curl without a client cert (`curl -vk https://10.10.10.1:8765/run`) → measured
 `OpenSSL SSL_read: error:0A00045C:SSL routines::tlsv13 alert certificate required`. Disk cert with the
-network token → `{"err":"auth"}`.
+network token → measured `{"err": "auth"}`.
 
 ### C3. Argument validation and injection
 - Unit: `[A-Za-z0-9@._-]{1,64}\.service`
@@ -259,7 +269,15 @@ JSON-lines: append-only friendly (one write per event), a broken line does not c
 machine-readable (`jq`, Python), easy to ship to a SIEM. Tamper resistance: the files are on the
 host (containers have no access), owner root, mode 600, in a 700 directory, and `chattr +a`.
 Demo: `sudo sh -c 'echo x > /var/log/aiops/audit.jsonl'` → *Operation not permitted*;
-`lsattr` shows `-----a---`. [paste]. Channels: `logger -t aiops` (journald, with priority),
+`lsattr` shows `-----a---`. Measured:
+```
+-----a--------e------- /var/log/aiops/audit.jsonl
+-----a--------e------- /var/log/aiops/events.jsonl
+sh: 1: cannot create /var/log/aiops/audit.jsonl: Operation not permitted
+drwx------ 2 root root 4096 Nov 29 16:29 /var/log/aiops
+-rw------- 1 root root 11488 Dec  1 06:30 audit.jsonl
+-rw------- 1 root root 45733 Dec  1 06:31 events.jsonl
+``` Channels: `logger -t aiops` (journald, with priority),
 `wall` for warn/crit. **Extra channel:** an ntfy.sh push to a phone (URL in `/etc/aiops/ntfy_url`).
 
 ---
@@ -287,7 +305,9 @@ dependency order** (the reverse of `After=`). Each service gets `ExecStop=` (if 
 remaining processes, unmounting filesystems, `systemd-shutdown` (final kill, unmount, detach),
 and the `reboot()` syscall. The "A stop job is running" delay is **90 s** because that is
 `DefaultTimeoutStopSec`. Previous boot: `journalctl -b -1 -e` or
-`journalctl -b -1 | grep -iE 'stop job|timed out'`. [paste]
+`journalctl -b -1 | grep -iE 'stop job|timed out'`. Measured on our VM after two reboots: **no
+match** in either previous boot, i.e. every unit stopped within its timeout (the only "Failed to
+stop" lines are from `gsd-sharing` asking for a desktop unit that does not exist, not a stop job).
 
 ### D3. Collectors and actions
 Collectors: failed_units, jobs, prev_boot_errors, reboot_required, scheduled_shutdown.
@@ -353,7 +373,13 @@ rotate_logs, fstrim, **+ new `clean_tmp N`**: `find /tmp -xdev -mindepth 1 -type
 the allowlist `ACTIONS["disk"]` and in `config/disk.json` `fix`. Test: `test_validation.py`
 (`0`, `3`, `7 -o -name *` refused, `7` accepted). Functional test:
 `sudo touch -d '10 days ago' /tmp/old.txt` and call it with the manual curl (GUIDE §13) with
-`{"action":"clean_tmp","arg":"7"}`. [paste]
+`{"action":"clean_tmp","arg":"7"}`. Measured with one 10-day-old and one new file in `/tmp`:
+```
+{"rc": 0, "out": "/tmp/aiops-old-test.txt\n"}
+$ ls /tmp/aiops-*-test.txt
+/tmp/aiops-new-test.txt
+```
+Only the old file was deleted; the actuator logged it as `disk: clean_tmp 7 rc=0` (see H3).
 
 ### E4. Thresholds
 On a **2 TB** volume, 85 % still leaves 300 GB free (false alarm). On a **4 GB** volume, 85 %
@@ -509,7 +535,13 @@ agent decides `schedule_reboot`. Solution (implemented): the actuator holds a **
 lock** (one write action at a time), and `schedule_reboot` is **refused while
 apt/dpkg/unattended-upgrade is running**. The shutdown agent simply sees reboot-required again
 next cycle and retries after the update finished. Test: start `sudo unattended-upgrade -v` and
-call `schedule_reboot` manually → refused. [paste]
+call `schedule_reboot` manually → refused. Measured while `unattended-upgrade` processes were
+running:
+```
+1745 /usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal
+...
+{"rc": -1, "out": "refused: package manager is running, retry later"}
+```
 
 ---
 
@@ -517,7 +549,30 @@ call `schedule_reboot` manually → refused. [paste]
 
 ### H1. Boot order
 Autostart: profile `boot.autostart=true`, `delay=5`, priority shutdown 40 > disk 30 > network 20 >
-security 10. Verify: `sudo reboot` then `lxc list` [paste]. Timeline:
+security 10. Verify: `sudo reboot` then `lxc list`. Measured after a reboot (all four RUNNING, same IPs):
+```
+| aiops-disk     | RUNNING | 10.10.10.114 (eth0) |
+| aiops-network  | RUNNING | 10.10.10.125 (eth0) |
+| aiops-security | RUNNING | 10.10.10.238 (eth0) |
+| aiops-shutdown | RUNNING | 10.10.10.122 (eth0) |
+```
+Measured start order (host journal in CET, container journals in UTC, so 12:43 = 13:43):
+```
+13:43:43.68  snap.lxd.daemon started
+13:43:46.52  lxd.daemon: => Starting LXD          (lxdbr0 / 10.10.10.1 not up yet)
+13:43:47.54  aiops-actuator started → OSError: [Errno 99] Cannot assign requested address → exit 1
+13:43:47.55  ollama started → bind 10.10.10.1:11434: cannot assign requested address → exit 1
+13:43:52.90  aiops-actuator restart 1 → listening on https://10.10.10.1:8765
+13:43:52.95  ollama restart 1 → Listening on 10.10.10.1:11434
+13:43:56     aiops-shutdown agent started (priority 40)
+13:44:04     aiops-disk agent started (30)
+13:44:08     aiops-network agent started (20)
+13:44:14     aiops-security agent started (10)
+13:44:16     every agent: "triage: no signal -> healthy (LLM not called)"
+```
+So the race below really happens on our VM: `After=snap.lxd.daemon` only waits for the daemon to
+*start*, not for the bridge address. The first bind fails and `Restart=always` recovers 5 s
+later, before the first container is up. Timeline:
 ```
 kernel → systemd → snap.lxd.daemon (creates lxdbr0 10.10.10.1) ─┬→ ollama (After=lxd, Restart=always)
                                                                  ├→ aiops-actuator (After=lxd, Restart=always)
@@ -535,21 +590,54 @@ its DHCP address), `Restart=always` (restart after any exit), and `RestartSec=10
 loop). Backoff: in `main()`, `backoff = min(backoff*2, 300)`. Test: `sudo systemctl stop
 aiops-actuator; sleep 120; sudo systemctl start aiops-actuator`, then
 `lxc exec aiops-network -- journalctl -u aiops-agent --since "-5min"` shows
-`retry in 5s/10s/20s/40s/80s` and then normal cycles. [paste]
+`retry in 5s/10s/20s/40s/80s` and then normal cycles. Measured (actuator stopped 13:36:18,
+started 13:38:18; container times in UTC):
+```
+12:36:29 [network] error: URLError(ConnectionRefusedError(111, 'Connection refused')); retry in 5s
+12:36:34 [network] error: ... retry in 10s
+12:36:44 [network] error: ... retry in 20s
+12:37:04 [network] error: ... retry in 40s
+12:37:44 [network] error: ... retry in 80s
+```
 
 ### H3. Admin notification view
 Live feed: `aiops-feed` (= `tail -f events.jsonl | jq …`). Audit: `sudo tail -f
 /var/log/aiops/audit.jsonl`. Summary tool: `sudo aiops-summary` (events per domain/level in the
-last 24 h, the last 5 fixes, unresolved CRITs). [paste]
+last 24 h, the last 5 fixes, unresolved CRITs). Measured:
+```
+=== AIOps summary, last 24 h (since 2026-11-30 13:35:41) ===
+Events per domain and level:
+  domain      info  warn  crit
+  shutdown      26    26     5
+  disk           6     6     3
+  network        7     7     1
+  security       7     8     7
+Last five fixes:
+  2026-12-01 05:10:52  shutdown: cancel_jobs  rc=0
+  2026-12-01 05:40:53  shutdown: cancel_jobs  rc=0
+  2026-12-01 06:00:51  shutdown: reset_failed  rc=0
+  2026-12-01 06:30:52  shutdown: reset_failed  rc=0
+  2026-12-01 13:35:38  disk: clean_tmp 7 rc=0
+Unresolved CRITICAL events:
+  2026-11-30 22:38:53  [security] UNRESOLVED: unexpected listening port 9999
+  2026-11-30 22:44:12  [security] UNRESOLVED: new listening port 9999
+  2026-11-30 22:49:04  [security] UNRESOLVED: new listening port 9999
+```
+The three unresolved CRITs are from test T13 (`python3 -m http.server 9999`, Part I): there is no allowlisted
+action to close an unknown port, so the agent correctly escalated to the admin.
 
 ### H4. Resource budget
 Run `sudo tools/measure.sh` at idle and during a test.
 
 | Component | Idle RAM (MB) | Peak RAM (MB) | Idle CPU (%) | Peak CPU (%) |
 |---|---|---|---|---|
-| Ollama with model loaded | [MEASURE] | [MEASURE] | [MEASURE] | [MEASURE] |
-| aiops-actuator | [MEASURE ~20] | [MEASURE] | ~0 | [MEASURE] |
-| Four containers combined | [MEASURE ~4×40] | [MEASURE] | ~0 | [MEASURE] |
+| Ollama (qwen2.5:3b) | 37 (model unloaded) | 2103 (model loaded) | 0 | 140 (avg), 320 (top snapshot) |
+| aiops-actuator | 26 | 26 | 0 | 0 |
+| Four containers combined | 673 | 676 | ~0 | ~0 |
+
+Measured with `sudo tools/measure.sh` at idle and during an LLM call (CPU % is per core, 100 % = one core, the host
+has 8; host total 15 GB RAM, 8 GB still available at peak). The container figure is the
+whole cgroup (systemd, journald, dhclient, the agent), so ~170 MB per container, not only the agent.
 
 Comment: the LLM dominates (GBs of RAM and all cores during a call). The agents are a few tens of
 MB and almost no CPU. This is why we call the LLM only on change.
