@@ -2,6 +2,8 @@
 
 Mini-project, *Operating Systems and System Administration* (Master).
 
+**New team member? Start with [`docs/PARTNER.md`](docs/PARTNER.md).**
+
 Four **unprivileged LXC containers** each run one small **AI agent**:
 
 | Container        | Watches                                                   | Poll |
@@ -123,6 +125,7 @@ tests/inject.sh           fault-injection scenarios + timing
 tests/test_validation.py  injection / regex tests
 tests/samples/            14 telemetry samples for replay against models
 tests/evidence/           logs, CSVs and command outputs quoted in the report
+docs/PARTNER.md           step-by-step start guide for a team member (clone, install, demo, push)
 docs/GUIDE.md             full explanation of everything (start here to understand)
 docs/REPORT.md            the report (Parts A–J), exported to the PDF
 docs/CONTRIBUTIONS.md     individual contribution notes (D5)
