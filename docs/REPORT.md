@@ -444,7 +444,11 @@ refuses both while an SSH session is open.
 be `lo`, `lxdbr*` or `veth*`. Lockout protection: `ssh_peers_and_ifaces()` finds the local IPs of
 established `:22` connections and maps them to interfaces. `link_up` on them is refused, and
 `restart_networkd`/`netplan_apply` are refused while any SSH session exists. Test: from an SSH
-session, manual curl `{"action":"netplan_apply"}` → `refused: an admin SSH session is open`. [paste]
+session, manual curl `{"action":"netplan_apply"}` → refused. Measured from an `ssh localhost`
+session (`tests/evidence/08-proofs-from-ssh.txt`):
+```
+{"rc": -1, "out": "refused: an admin SSH session is open, this could cut it"}
+```
 
 ### F4. Fault matrix
 
