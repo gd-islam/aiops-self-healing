@@ -19,6 +19,8 @@ src = EDIT.sub(lambda m: f'<span style="background:#ffeb3b">[EDIT: {html.escape(
 body = MarkdownIt("commonmark", {"html": True}).enable("table").render(src)
 # LibreOffice ignores most table CSS: give tables HTML attributes, drop the decorative rules
 body = body.replace("<table>", '<table border="1" cellspacing="0" cellpadding="2" width="100%">').replace("<hr />", "")
+# LibreOffice also ignores class-based page breaks: put the break on the next element itself
+body = re.sub(r'<div class="pagebreak"></div>\s*<(h[12])>', r'<\1 style="page-break-before: always">', body)
 css = """
 @page { size: A4; margin: 1.5cm 1.5cm; }
 body { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 9.5pt; line-height: 1.2; }
