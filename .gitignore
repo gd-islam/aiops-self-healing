@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 .cache/
+docs/REPORT.html
+docs/REPORT.pdf
+tests/results.csv

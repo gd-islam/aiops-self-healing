@@ -1,9 +1,16 @@
-# Report draft: AI-Driven Self-Healing Linux Server with LXC Agents
+# AI-Driven Self-Healing Linux Server with LXC Agents
 
-> How to use this file: it answers every question of Parts A–J. Places marked **[MEASURE]** need
-> numbers or outputs from YOUR machine (run the command shown, paste the output). Then export to
-> PDF (for example `pandoc REPORT.md -o report.pdf`, or paste into Word/Google Docs). Add the cover page
-> (title, team, members, date).
+**Mini-project — Operating Systems and System Administration (Master level)**
+
+**Team:** [EDIT: TeamN]
+
+**Members:** [EDIT: First name LAST NAME], [EDIT: First name LAST NAME]
+
+**Date:** [EDIT: submission date]
+
+**Repository:** `aiops-self-healing/` (README has the exact rebuild steps)
+
+<div class="pagebreak"></div>
 
 ## Introduction and architecture summary
 
@@ -105,7 +112,7 @@ the same answer (temperature 0), so the call would be pure waste.
 
 ---
 
-## Part B — Host preparation  (paste outputs from your VM)
+## Part B — Host preparation
 
 ### B1. LXD and the bridge
 Commands: `install.sh` step 2 (`snap install lxd`, `lxd init --auto`,
@@ -277,7 +284,8 @@ sh: 1: cannot create /var/log/aiops/audit.jsonl: Operation not permitted
 drwx------ 2 root root 4096 Nov 29 16:29 /var/log/aiops
 -rw------- 1 root root 11488 Dec  1 06:30 audit.jsonl
 -rw------- 1 root root 45733 Dec  1 06:31 events.jsonl
-``` Channels: `logger -t aiops` (journald, with priority),
+```
+Channels: `logger -t aiops` (journald, with priority),
 `wall` for warn/crit. **Extra channel:** an ntfy.sh push to a phone (URL in `/etc/aiops/ntfy_url`).
 
 ---
@@ -820,7 +828,7 @@ shows the kind of error each model makes, not a precise error rate.
 
 ---
 
-## Part J — Critical analysis (1–2 pages)
+## Part J — Critical analysis
 
 ### J1. Level of autonomy
 | Level | Actions |
@@ -905,7 +913,28 @@ model proposes a fix, and a root actuator on the host runs only allowlisted, val
 - Unknown listening ports can only be escalated: there is no safe automatic fix (T13).
 - Public-IP brute-force tests were done in the lab only, and Ollama traffic is still plain HTTP on
   the bridge (only reachable from the bridge).
-Lessons learned: [your own words].
+**Lessons learned.**
+
+[EDIT: The biggest surprise for us was how much the small model needed guarding. On our very first
+run, before we had any triage rules, the 3B model told us the firewall was off when it was on,
+just because the ufw output was in French, and the disk agent cleaned the apt cache at 53 % for
+no reason. That changed how we saw the whole project: the LLM is useful to pick a fix and to
+explain it, but the decision "is something wrong?" has to come from plain, exact rules.]
+
+[EDIT: We also learned that the safety layers are not paperwork. In the tests the model really did
+try to ban a private IP and to ban 0.0.0.0, and it was the actuator and the post-checks that
+stopped it, not the prompt. If we had trusted the prompt alone, those would have been real
+actions on the host.]
+
+[EDIT: Testing taught us to doubt our own tests. In the first campaign about half of the "failures"
+were bugs in our test script (runs that were not independent, a T08 check that was too strict),
+not in the agent. And one real bug only showed up because we ran everything three times: the
+disk agent kept switching between two fixes that could not work and never escalated.]
+
+[EDIT: Finally, the system level is where the real problems hide. Everything worked when we
+started it by hand, but after a reboot the actuator and Ollama failed once because the bridge
+address did not exist yet. `Restart=` saved us, but we only saw it because we read the boot
+journal. Next time we would test reboots and outages from the start, not at the end.]
 
 ## Appendices
 Configuration files: `host/`, `config/`, `agent/aiops-agent.service`. Long logs:
