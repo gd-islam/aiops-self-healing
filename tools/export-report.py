@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Export docs/REPORT.md to docs/REPORT.html and docs/REPORT.pdf.
-Usage:  python3 tools/export-report.py
+"""Export docs/REPORT.md (or another docs/*.md) to docs/<NAME>.html and docs/<NAME>.pdf.
+Usage:  python3 tools/export-report.py [REPORT|CONTRIBUTIONS]
 Needs: python3-markdown-it (markdown -> HTML) and LibreOffice (HTML -> PDF, headless).
 Every [EDIT: ...] is highlighted in yellow so nothing left to rewrite slips into the PDF;
 the script also lists them and warns while any are left."""
@@ -9,7 +9,8 @@ from markdown_it import MarkdownIt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.normpath(f"{HERE}/../docs")
-src = open(f"{DOCS}/REPORT.md", encoding="utf-8").read()
+NAME = sys.argv[1] if len(sys.argv) > 1 else "REPORT"
+src = open(f"{DOCS}/{NAME}.md", encoding="utf-8").read()
 
 EDIT = re.compile(r"\[EDIT:\s*(.*?)\]", re.S)
 left = EDIT.findall(src)
@@ -34,15 +35,15 @@ code { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.5pt; }
 mark { background: #ffeb3b; }
 .pagebreak { page-break-after: always; }
 """
-out_html = f"{DOCS}/REPORT.html"
+out_html = f"{DOCS}/{NAME}.html"
 with open(out_html, "w", encoding="utf-8") as f:
     f.write(f'<!doctype html><html><head><meta charset="utf-8"><title>AIOps report</title>'
             f"<style>{css}</style></head><body>{body}</body></html>")
 
 subprocess.run(["soffice", "--headless", "--convert-to", "pdf:writer_web_pdf_Export",
                 "--outdir", DOCS, out_html], check=True, stdout=subprocess.DEVNULL)
-print(f"wrote {DOCS}/REPORT.html and {DOCS}/REPORT.pdf")
+print(f"wrote {DOCS}/{NAME}.html and {DOCS}/{NAME}.pdf")
 if left:
-    print(f"\nWARNING: {len(left)} [EDIT: ...] spot(s) still to rewrite (yellow in the PDF):", file=sys.stderr)
+    print(f"\nWARNING ({NAME}): {len(left)} [EDIT: ...] spot(s) still to rewrite (yellow in the PDF):", file=sys.stderr)
     for t in left:
         print("  -", " ".join(t.split())[:70], file=sys.stderr)

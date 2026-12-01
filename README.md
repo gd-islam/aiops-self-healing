@@ -116,11 +116,16 @@ agent/agent.py            the agent (same file in every container)
 agent/aiops-agent.service
 config/<domain>.json      what each agent collects and which fixes it may choose
 tools/                    feed, summary, metrics, model comparison, resource measure
+tools/collect-proofs.sh   root-only proofs quoted in the report (sudo; `after-reboot` after a reboot)
+tools/export-report.py    docs/*.md -> PDF (python3-markdown-it + LibreOffice)
+tools/make-submission.sh  builds TeamN_aiops.zip (D1, D2, D3, D5)
 tests/inject.sh           fault-injection scenarios + timing
 tests/test_validation.py  injection / regex tests
 tests/samples/            14 telemetry samples for replay against models
+tests/evidence/           logs, CSVs and command outputs quoted in the report
 docs/GUIDE.md             full explanation of everything (start here to understand)
-docs/REPORT.md            answers to Parts A–J (draft for the PDF report)
+docs/REPORT.md            the report (Parts A–J), exported to the PDF
+docs/CONTRIBUTIONS.md     individual contribution notes (D5)
 ```
 
 ## Troubleshooting
