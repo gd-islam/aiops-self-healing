@@ -126,6 +126,7 @@ tests/evidence/           logs, CSVs and command outputs quoted in the report
 docs/GUIDE.md             full explanation of everything (start here to understand)
 docs/REPORT.md            the report (Parts A–J), exported to the PDF
 docs/CONTRIBUTIONS.md     individual contribution notes (D5)
+docs/DEMO.md              15-minute demonstration run sheet (D4)
 ```
 
 ## Troubleshooting

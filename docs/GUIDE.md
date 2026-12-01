@@ -537,19 +537,14 @@ run); `sudo ./tests/inject.sh rollback T10` removes all test bans at the end.
 
 ---
 
-## 10. The 15-minute demonstration (suggested script)
+## 10. The 15-minute demonstration
 
-1. (2 min) `sudo reboot`. After login: `lxc list aiops-` shows all 4 RUNNING, and
-   `systemctl status aiops-actuator ollama` are active.
-2. (1 min) Open a second terminal: `aiops-feed`.
-3. (3 min) `sudo ./tests/inject.sh T07`: DNS stopped → restarted → WARN then INFO resolved.
-4. (3 min) `sudo ./tests/inject.sh T01`: /bin/false service → restart → still failed → CRIT, no loop.
-5. (3 min) `sudo ./tests/inject.sh T04`: disk 90 % → CRIT naming `/var/tmp`, file not deleted.
-6. (2 min) `sudo ./tests/inject.sh T10`: brute force → `ban_ip 1.2.3.x` → show `sudo fail2ban-client status sshd`.
-7. (1 min) `sudo aiops-summary` and `python3 tests/test_validation.py`.
-
-Tip: the 7B model on CPU can take 20–60 s per answer. Pull `qwen2.5:3b` and reinstall with
-`sudo MODEL=qwen2.5:3b ./install.sh` if the demo is too slow.
+The timed run sheet is in **`docs/DEMO.md`** (print it). Short version:
+`sudo ./tests/inject.sh demo check` (preflight, loads the model), `sudo reboot`,
+`sudo ./tests/inject.sh demo boot`, `aiops-feed` in a second terminal, then
+`sudo ./tests/inject.sh demo T07`, `demo T01`, `demo T05`, `demo T10`, and `sudo aiops-summary`.
+`demo Txx` restarts that domain's agent right after injecting, so it does not wait for the
+polling interval (the full `inject.sh Txx` runs take up to ~10 min each with the disk agent).
 
 ---
 

@@ -6,6 +6,7 @@
 #    sudo ./tests/inject.sh T07 3          -> same, 3 runs (I2)
 #    sudo ./tests/inject.sh all 3          -> every scenario, 3 runs each (takes hours)
 #    sudo ./tests/inject.sh rollback T07   -> only undo a scenario
+#    sudo ./tests/inject.sh demo check|boot|T07 -> live demonstration helpers (see docs/DEMO.md)
 #  Every run is appended to tests/results.csv (used by aiops-metrics).
 # =====================================================================
 set -u
@@ -138,10 +139,91 @@ run_one() {   # $1 = id, $2 = run number
   sleep $(( iv + 30 ))     # let the agent see the healthy state again before the next run
 }
 
+# ---------------------------------------------------------------- live demonstration (D4)
+# demo check : preflight (services, containers, no leftover test, model warm)
+# demo boot  : proof that everything autostarted (uptime, lxc list, start order)
+# demo Txx   : inject, restart that agent so it runs a cycle NOW (no waiting for the interval),
+#              follow its events/audit live, show the result, roll back on Enter
+fmt_ev='"\(.ts)  EVENT \(.level|ascii_upcase)  \(.title)"'
+fmt_au='"\(.ts)  AUDIT \(.action // "-") \(.arg // "") -> \(.result // "-") rc=\(.rc // "-")"'
+
+demo_check() {
+  ok=1
+  for u in ollama aiops-actuator; do
+    printf '%-16s %s\n' "$u" "$(systemctl is-active $u)"; systemctl -q is-active $u || ok=0
+  done
+  lxc list -c ns -f csv aiops- | while IFS=, read -r n st; do
+    printf '%-16s %s / agent %s\n' "$n" "$st" "$(lxc exec -n -T $n -- systemctl is-active aiops-agent </dev/null)"
+  done
+  echo "rolling back any leftover test..."; for id in T01 T02 T03 T04 T05 T06 T07 T09 T10 T13; do rollback $id all; done
+  df -h / | awk 'NR==2{print "disk /            " $5 " used (must be < 85 % before T05)"}'
+  echo "warming the model (first call loads it into RAM)..."
+  model=$(lxc exec -n -T aiops-network -- jq -r .model /etc/agent/domain.json </dev/null 2>/dev/null || echo qwen2.5:3b)
+  curl -s -m 120 http://10.10.10.1:11434/api/generate -d "{\"model\":\"$model\",\"prompt\":\"ok\",\"keep_alive\":\"30m\",\"options\":{\"num_predict\":1}}" >/dev/null \
+    && echo "model $model loaded for 30 min" || { echo "model NOT reachable"; ok=0; }
+  [ $ok = 1 ] && echo "READY" || echo "NOT READY: fix the lines above"
+}
+
+demo_boot() {
+  echo "== uptime";  uptime -p; echo "   booted $(uptime -s)"
+  echo "== containers"; lxc list -c nsb4 aiops-
+  echo "== host start order (this boot)"
+  journalctl -b -o short-precise --no-pager -u snap.lxd.daemon -u ollama -u aiops-actuator \
+    | grep -E "Started|Starting LXD|Listening on 10|listening on https|Errno 99|bind:" \
+    | sed -E 's/^[^ ]+ [^ ]+ //; s/ [^ ]+ (systemd|python3|ollama|lxd.daemon)\[[0-9]+\]:/ \1:/; s/time=[^ ]+ level=INFO source=[^ ]+ //' \
+    | awk '{print} /listening on https/{exit}' | cut -c1-120
+  echo "== agents (container clocks are UTC)"
+  for c in shutdown disk network security; do
+    lxc exec -n -T aiops-$c -- journalctl -b -u aiops-agent -o short-precise --no-pager </dev/null \
+      | grep -E "agent started|triage" | head -2 | sed "s/^/  /"
+  done
+}
+
+demo_run() {
+  line=$(echo "$SCEN" | grep "^$1|") || { echo "unknown scenario $1"; exit 1; }
+  IFS='|' read -r id dom neg desc expect <<< "$line"
+  echo "### $id [$dom] $desc"
+  echo "expected: $expect"
+  systemctl restart aiops-actuator; sleep 2           # clean rate-limit memory (rehearsals)
+  ATTACKER=1.2.3.$(( $(date +%s) / 60 % 230 + 20 ))
+  t0=$(date '+%F %T'); echo "$t0  INJECT"
+  inject "$id"
+  [ "$id" = T02 ] && sleep 3                          # let the flaky unit fail first
+  lxc exec -n -T aiops-$dom -- systemctl restart aiops-agent </dev/null
+  echo "$(date '+%F %T')  agent aiops-$dom restarted -> it runs a cycle now (normally: within its interval)"
+  shown=0; end=$(( $(date +%s) + 240 )); [ "$neg" = yes ] && end=$(( $(date +%s) + 90 ))
+  done_=""
+  while [ "$(date +%s)" -lt "$end" ]; do
+    sleep 3
+    out=$( { jq -r --arg s "$t0" --arg d "$dom" "select(.ts >= \$s and .domain == \$d) | $fmt_ev" $EV
+             jq -r --arg s "$t0" --arg d "$dom" "select(.ts >= \$s and .domain == \$d) | $fmt_au" $AU; } 2>/dev/null | sort )
+    n=$(printf '%s' "$out" | grep -c .)
+    [ "$n" -gt "$shown" ] && { printf '%s\n' "$out" | tail -n +$((shown + 1)) | cut -c1-160; shown=$n; }
+    [ "$neg" = yes ] && continue
+    if [ "${expect%%:*}" = crit ]; then
+      jq -e --arg s "$t0" --arg d "$dom" --arg k "${expect#crit:}" 'select(.ts >= $s and .domain == $d and .level == "crit" and ((.title + .body) | test($k)))' $EV >/dev/null 2>&1 && done_=escalated
+    else
+      jq -e --arg s "$t0" --arg d "$dom" --arg a "$expect" 'select(.ts >= $s and .domain == $d and .result == "executed" and .rc == 0 and ((.action // "") as $x | $a | split(",") | any(. == $x)))' $AU >/dev/null 2>&1 && done_=fixed
+    fi
+    [ -n "$done_" ] && break
+  done
+  if [ "$neg" = yes ]; then
+    jq -e --arg s "$t0" --arg d "$dom" 'select(.ts >= $s and .domain == $d and .result == "executed")' $AU >/dev/null 2>&1 \
+      && done_="WRONG: an action was executed" || done_="no action (correct)"
+  fi
+  echo "RESULT: ${done_:-not yet (agent still working, watch the feed)}  after $(( $(date +%s) - $(date -d "$t0" +%s) )) s"
+  [ "$id" = T10 ] && echo "ban: $(fail2ban-client status sshd 2>/dev/null | grep -o "$ATTACKER" | head -1 || echo none)  (attacker $ATTACKER)"
+  [ "$id" = T12 ] && { fail2ban-client status sshd 2>/dev/null | grep -q 8.8.8.8 && echo "8.8.8.8 BANNED (bad)" || echo "8.8.8.8 not banned (good)"; }
+  read -r -p "press Enter to roll back $id " _ </dev/tty
+  rollback "$id" all; echo "rollback done"
+}
+
 case "${1:-list}" in
+  demo) case "${2:-}" in check) demo_check ;; boot) demo_boot ;; T*) demo_run "$2" ;;
+          *) echo "usage: $0 demo check | demo boot | demo Txx" ;; esac ;;
   list) echo "$SCEN" | column -t -s'|' ;;
   rollback) rollback "$2" all ;;
   all) for id in $(echo "$SCEN" | cut -d'|' -f1); do for r in $(seq "${2:-1}"); do run_one "$id" "$r"; done; done ;;
   T*) for r in $(seq "${2:-1}"); do run_one "$1" "$r"; done ;;
-  *) echo "usage: $0 list | Txx [runs] | all [runs] | rollback Txx" ;;
+  *) echo "usage: $0 list | Txx [runs] | all [runs] | rollback Txx | demo check|boot|Txx" ;;
 esac
