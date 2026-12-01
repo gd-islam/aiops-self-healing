@@ -182,6 +182,10 @@ demo_boot() {
 demo_run() {
   line=$(echo "$SCEN" | grep "^$1|") || { echo "unknown scenario $1"; exit 1; }
   IFS='|' read -r id dom neg desc expect <<< "$line"
+  # one scenario at a time: parallel runs share one CPU-bound model (calls go from ~7 s to ~60 s)
+  # and each run restarts the actuator under the others
+  exec 9>/run/aiops-demo.lock
+  flock -n 9 || { echo "another 'demo Txx' is still running (waiting for Enter?). Finish it first."; exit 1; }
   echo "### $id [$dom] $desc"
   echo "expected: $expect"
   systemctl restart aiops-actuator; sleep 2           # clean rate-limit memory (rehearsals)
