@@ -11,7 +11,10 @@ scenarios, show notifications.** Everything below is copy-paste. Print this page
    test and loads the model into RAM for 30 min (otherwise the first answer takes ~20 s more).
 3. Terminal font big enough for a projector (Ctrl + several times). Phone with ntfy open if you
    set up `/etc/aiops/ntfy_url`.
-4. Have `docs/REPORT.pdf` open in a second window (architecture, results tables) as backup.
+4. **Don't rehearse T10 in the 16 minutes before the demo.** The security agent reads the last
+   15 min of SSH logs, so it would ban the rehearsal's attacker IP instead of the new one.
+   `demo check` and `demo T10` refuse and tell you the time when it is safe again.
+5. Have `docs/REPORT.pdf` open in a second window (architecture, results tables) as backup.
 
 **Why the demo is fast:** `inject.sh demo Txx` injects the fault and then **restarts that
 domain's agent**, which runs a cycle immediately. Normally detection waits for the polling interval
