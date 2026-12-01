@@ -8,6 +8,44 @@ Time needed: about 1 hour, most of it waiting for the install (model download ~2
 
 ---
 
+## Already cloned before 1 December, 15:30? Clone again
+
+The project history on GitHub was rewritten on 1 December 2026 (same code, new commit IDs). If
+you cloned before that, your copy has the old history and your next push would bring it back.
+Delete your folder and clone again (save any file you changed first):
+
+```bash
+cd ~
+rm -rf aiops-self-healing
+git clone git@github.com:gd-islam/aiops-self-healing.git
+```
+
+Note: GitHub can take a little while to update the contributors list.
+
+---
+
+## Where the project stands (1 December 2026): about 93 %
+
+| Part | Weight | Done | What's left |
+|---|---|---|---|
+| Parts A–J answers | 80 pts | 98 % | All questions answered with measured proof. Reread them so you can explain them in your own words. |
+| Report: cover, intro, conclusion, appendices | – | 90 % | 8 `[EDIT:]` spots: cover page and the Lessons learned paragraphs. |
+| D2 repository + README | 10 pts (shared) | 100 % | Done. |
+| D3 test evidence | – | 90 % | Logs and CSVs are done. The 2 `.jsonl` logs get copied when the zip is built; screenshots are optional. |
+| D4 demo | 10 pts | 85 % | Script and run sheet ready, all 4 scenarios rehearsed. Left: a full timed rehearsal together, and both of us able to explain the code. |
+| D5 contribution notes | required | 10 % | Template only, 12 `[EDIT:]` spots. Only we know who did what. |
+| Final zip | required | 50 % | The script works. Rebuild after the edits with `./tools/make-submission.sh <team#>`. |
+
+Weighted by points, the graded work is about 95 % done. Counting the required but ungraded
+deliverables (D5 and the zip), the whole project is about 93 %.
+
+**What gets us to 100 %:**
+1. Fill in the 20 `[EDIT:]` spots: Islam does `docs/REPORT.md`, you do `docs/CONTRIBUTIONS.md` (Step 7).
+2. Commit and push (Step 8), then Islam rebuilds the zip.
+3. One full demo rehearsal together, with a stopwatch (`docs/DEMO.md`).
+
+---
+
 ## Step 0 — What you need
 
 - A machine or VM with **Ubuntu 26.04** (Server or Desktop). **Not a shared machine**: the tests
