@@ -248,7 +248,8 @@ CRIT and does not run it. Test: `sudo ./tests/inject.sh T01` (ExecStart=/bin/fal
 in all 3 runs of campaign 2: exactly one `restart_unit badtest.service` in `audit.jsonl`, then
 `[shutdown] UNRESOLVED: badtest.service failed` (CRIT) one cycle later and no second restart
 (event lines in D5).
-paste the WARN restart then the CRIT UNRESOLVED from events.jsonl. **Moved to the server:**
+
+**Moved to the server:**
 `rate_limited()` in the actuator. Server-side is stronger because a compromised or buggy agent
 can skip its own checks, but it cannot change the actuator running as root on the host. Our
 local test shows the 4th `apt_clean` refused with `rate limit: max 3 per hour`.
