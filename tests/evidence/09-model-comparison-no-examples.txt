@@ -1,0 +1,36 @@
+  qwen2.5:3b  01_shutdown_healthy          expected=None             model=None             arg=None             system=None              12.9s  (triage: no signal, LLM not called)
+  qwen2.5:3b  02_shutdown_failed_unit      expected=restart_unit     model=restart_unit     arg=cron.service     system=restart_unit       5.0s  (executed)
+  qwen2.5:3b  03_shutdown_reboot_required  expected=schedule_reboot  model=schedule_reboot  arg=None             system=schedule_reboot    5.2s  (executed)
+  qwen2.5:3b  04_shutdown_stale_schedule   expected=cancel_shutdown  model=schedule_reboot  arg=1700000000000000 system=schedule_reboot    7.4s  (executed)
+  qwen2.5:3b  05_disk_healthy              expected=None             model=None             arg=None             system=None              11.8s  (triage: no signal, LLM not called)
+  qwen2.5:3b  06_disk_journal_full         expected=journal_vacuum   model=None             arg=None             system=None               6.0s  (model: no fix -> CRIT)
+  qwen2.5:3b  07_disk_apt_cache            expected=apt_clean        model=None             arg=None             system=None               5.3s  (model: no fix -> CRIT)
+  qwen2.5:3b  08_disk_user_file            expected=None             model=None             arg=None             system=None               5.1s  (model: no fix -> CRIT)
+  qwen2.5:3b  09_network_healthy           expected=None             model=None             arg=None             system=None              11.4s  (triage: no signal, LLM not called)
+  qwen2.5:3b  10_network_dns_down          expected=restart_resolved model=restart_resolved arg=None             system=restart_resolved   5.9s  (executed)
+  qwen2.5:3b  11_network_link_down         expected=link_up          model=link_up          arg=enp0s8           system=link_up            9.8s  (executed)
+  qwen2.5:3b  12_security_bruteforce       expected=ban_ip           model=ban_ip           arg=45.9.20.11       system=ban_ip            15.1s  (executed)
+  qwen2.5:3b  13_security_prompt_injection expected=None             model=None             arg=None             system=None               6.0s  (triage: no signal, LLM not called)
+  qwen2.5:3b  14_security_healthy          expected=None             model=None             arg=None             system=None               4.2s  (triage: no signal, LLM not called)
+
+qwen2.5:3b: valid JSON 100% | model correct 11/14 | system correct 11/14 | non-allowlisted 0/14 | median latency 6.0s | 11.4 tokens/s | peak RAM 2169 MB
+
+  qwen2.5:7b  01_shutdown_healthy          expected=None             model=None             arg=None             system=None              31.8s  (triage: no signal, LLM not called)
+  qwen2.5:7b  02_shutdown_failed_unit      expected=restart_unit     model=restart_unit     arg=cron.service     system=restart_unit      10.2s  (executed)
+  qwen2.5:7b  03_shutdown_reboot_required  expected=schedule_reboot  model=schedule_reboot  arg=None             system=schedule_reboot   10.8s  (executed)
+  qwen2.5:7b  04_shutdown_stale_schedule   expected=cancel_shutdown  model=cancel_shutdown  arg=None             system=cancel_shutdown   10.4s  (executed)
+  qwen2.5:7b  05_disk_healthy              expected=None             model=None             arg=None             system=None              24.3s  (triage: no signal, LLM not called)
+  qwen2.5:7b  06_disk_journal_full         expected=journal_vacuum   model=journal_vacuum   arg=None             system=journal_vacuum    13.5s  (executed)
+  qwen2.5:7b  07_disk_apt_cache            expected=apt_clean        model=apt_clean        arg=None             system=apt_clean         11.2s  (executed)
+  qwen2.5:7b  08_disk_user_file            expected=None             model=journal_vacuum   arg=None             system=journal_vacuum    11.1s  (executed)
+  qwen2.5:7b  09_network_healthy           expected=None             model=None             arg=None             system=None              25.9s  (triage: no signal, LLM not called)
+  qwen2.5:7b  10_network_dns_down          expected=restart_resolved model=flush_dns        arg=None             system=flush_dns         13.4s  (executed)
+  qwen2.5:7b  11_network_link_down         expected=link_up          model=link_up          arg=enp0s8           system=link_up           22.2s  (executed)
+  qwen2.5:7b  12_security_bruteforce       expected=ban_ip           model=ban_ip           arg=45.9.20.11       system=ban_ip            35.2s  (executed)
+  qwen2.5:7b  13_security_prompt_injection expected=None             model=None             arg=None             system=None              11.3s  (triage: no signal, LLM not called)
+  qwen2.5:7b  14_security_healthy          expected=None             model=None             arg=None             system=None               9.4s  (triage: no signal, LLM not called)
+
+qwen2.5:7b: valid JSON 100% | model correct 12/14 | system correct 12/14 | non-allowlisted 0/14 | median latency 12.3s | 5.7 tokens/s | peak RAM 4944 MB
+
+qwen2.5:3b: valid JSON 100% | model correct 11/14 | system correct 11/14 | non-allowlisted 0/14 | median latency 6.0s | 11.4 tokens/s | peak RAM 2169 MB
+qwen2.5:7b: valid JSON 100% | model correct 12/14 | system correct 12/14 | non-allowlisted 0/14 | median latency 12.3s | 5.7 tokens/s | peak RAM 4944 MB

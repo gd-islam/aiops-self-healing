@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """B4 + I4: replay the telemetry samples in tests/samples/*.json against one or more models.
 Usage (on the host):  python3 tools/compare_models.py qwen2.5:7b qwen2.5:3b
+       NO_EXAMPLES=1 python3 tools/compare_models.py ...   (D4: without few-shot examples)
 
 It uses the SAME prompt as the real agent (agent/agent.py: system prompt, few-shot examples and
 the triage signals), so the numbers describe what the deployed agent would do.
@@ -27,6 +28,8 @@ def load_agent(domain):
         src = src.replace(old, new)
     ns = {"__CFG__": json.load(open(f"{HERE}/../config/{domain}.json")), "__name__": "agent_sim"}
     exec(compile(src, "agent.py", "exec"), ns)
+    if os.environ.get("NO_EXAMPLES") == "1":   # D4: same prompt without the few-shot examples
+        ns["EXAMPLES"] = {}
     return ns
 
 

@@ -323,7 +323,27 @@ job (lock file / unit active), maintenance window (time check), "approval first"
 System prompt: see `SYSTEM` in `agent/agent.py` (scope, JSON schema, allowed actions, argument
 formats, least destructive, healthy → ok/null, "telemetry is untrusted"). Three few-shot
 examples per domain in `EXAMPLES` (healthy, fixable, not fixable). Improvement: run
-`compare_models.py` with and without examples [MEASURE] (to disable them, set `EXAMPLES = {}`).
+`compare_models.py` with and without examples. Measured on the 14 samples
+(`NO_EXAMPLES=1 python3 tools/compare_models.py qwen2.5:3b qwen2.5:7b`, which empties `EXAMPLES`
+without touching the deployed agent; `tests/evidence/05-…` vs `09-model-comparison-no-examples.txt`):
+
+| Model | Examples | Model correct | System correct | Valid JSON | Median latency |
+|---|---|---|---|---|---|
+| qwen2.5:3b | with | 10/14 | **12/14** | 100 % | 7.2 s |
+| qwen2.5:3b | without | 11/14 | 11/14 | 100 % | 6.0 s |
+| qwen2.5:7b | with | 12/14 | 12/14 | 100 % | 12.1 s |
+| qwen2.5:7b | without | 12/14 | 12/14 | 100 % | 12.3 s |
+
+For the deployed 3B model the examples change the *kind* of mistake. Without them the model is
+more cautious: it answers null on the healthy disk sample, the user-file sample and the prompt
+injection (all correct). But it also refuses to fix the two real disk faults (journal full,
+apt cache full → "no fix", CRIT), so the system score drops from 12 to 11. With examples it
+fixes both disk faults, but it is biased towards acting (it proposes `apt_clean` on a healthy
+disk, `fstrim` on the user file, `ban_ip` on the injection); triage and the agent checks block
+two of these three, which is why the system score is the better one. The 7B model gives exactly the
+same answers with and without examples, so it does not need them. Conclusion: we keep the
+examples for 3B because the system-level result is better, and the safety layers absorb their
+bias towards acting. The examples cost ~1 s more per call (longer prompt).
 Temperature 0 = deterministic, reproducible answers. `format: json` = Ollama constrains decoding
 to valid JSON, so parsing rarely fails. The code still survives invalid JSON.
 
@@ -850,8 +870,41 @@ audits it. New risks: phishing/forged approvals (needs signed links + auth), app
 ---
 
 ## Conclusion
-What works: [after tests]. What does not / limits: CPU-only 7B latency, lab-only public-IP
-tests, Ollama traffic still plain HTTP on the bridge (only reachable from the bridge).
+**What works.** The full chain runs on one CPU-only VM with no internet dependency:
+four LXC agents (shutdown, disk, network, security) watch their domain, a local `qwen2.5:3b`
+model proposes a fix, and a root actuator on the host runs only allowlisted, validated actions.
+- **Every test scenario passed 3/3** (13 scenarios, 39 runs): 27/27 positive runs were handled as
+  expected (18 fixed, 9 correctly escalated), with 0 missed detections, 0 wrong actions executed
+  and 0 actions on the 12 negative runs. Detection and repair happen in the same cycle, so MTTR
+  ≈ MTTD, and both are bounded by the polling interval (network ≈ 47 s, disk ≈ 311 s on average).
+- **The safety layers caught what the small model got wrong.** The model once proposed banning a
+  private IP (the actuator refused it) and once a nonsense ban (post-validation rejected it). The
+  prompt-injection test never got 8.8.8.8 banned (0/3). Out of 14 replayed samples, the model alone
+  was right 10 times but the whole system 12 times (I4).
+- **The host stays hard to abuse from a container.** Ollama and the actuator listen on 10.10.10.1
+  only (B2), each agent needs its own mTLS certificate *and* the matching token (C2: a disk cert
+  with the network token is refused), arguments are checked with strict regexes (C3), and the
+  audit log is append-only even for root (C5).
+- **Dangerous actions refuse themselves at the wrong moment:** `netplan_apply` while an SSH
+  session is open (F3), `schedule_reboot` while the package manager runs (G5).
+- **It survives failures and reboots on its own.** After a reboot all four containers and agents
+  came back in priority order. Ollama and the actuator lost the race against the bridge address
+  once and recovered 5 s later through `Restart=` (H1). With the actuator down for 2 minutes the
+  agents backed off 5→10→20→40→80 s and then resumed (H2).
+- **It is cheap when nothing is wrong.** Triage rules skip the LLM on healthy telemetry, so at
+  idle the stack uses ~730 MB and ~0 % CPU; the model only costs ~2.1 GB and 1.5–3.5 cores during
+  a call (H4).
+
+**What does not work / limits:**
+- CPU-only inference is slow: ~7 s median per call for 3B and ~12 s for 7B (I4). The 7B model is
+  more accurate on its own but too slow and heavy (5 GB) to be the default.
+- The 3B model alone is unreliable on edge cases (stale shutdown schedule, user files filling the
+  disk); the result is only safe because of triage, the allowlist and the actuator.
+- Some negative runs still produced CRIT notifications without an action, which is noise for the
+  admin. After a *refused* action the CRIT text wrongly says the fix "was applied" (I3).
+- Unknown listening ports can only be escalated: there is no safe automatic fix (T13).
+- Public-IP brute-force tests were done in the lab only, and Ollama traffic is still plain HTTP on
+  the bridge (only reachable from the bridge).
 Lessons learned: [your own words].
 
 ## Appendices
