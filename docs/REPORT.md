@@ -104,7 +104,18 @@ the same answer (temperature 0), so the call would be pure waste.
 ### B1. LXD and the bridge
 Commands: `install.sh` step 2 (`snap install lxd`, `lxd init --auto`,
 `lxc network set lxdbr0 ipv4.address=10.10.10.1/24 ipv4.nat=true ipv6.address=none`).
-[MEASURE] paste `lxc network show lxdbr0`.
+Measured (`lxc network show lxdbr0`, excerpt):
+```
+name: lxdbr0
+type: bridge
+managed: true
+config:
+  ipv4.address: 10.10.10.1/24
+  ipv4.nat: "true"
+  ipv6.address: none
+used_by: [aiops-disk, aiops-network, aiops-security, aiops-shutdown, profiles aiops/default]
+```
+Containers got 10.10.10.114 (disk), .125 (network), .238 (security), .122 (shutdown).
 The bridge provides: a virtual L2 switch for the containers, **DHCP** and **DNS** (dnsmasq run by
 LXD), and **NAT** (masquerade) to the outside.
 
@@ -120,7 +131,9 @@ Drop-in `host/ollama-aiops.conf`. `0.0.0.0` would expose an **unauthenticated** 
 interface (LAN, Wi-Fi): anyone could use our CPU, read model lists, or pull/delete models.
 `After=snap.lxd.daemon.service` orders the start after LXD, which creates 10.10.10.1.
 `Restart=always` + `RestartSec=5` retry if the bind still fails (bridge not yet up).
-Test: [MEASURE] `lxc exec aiops-disk -- curl -s http://10.10.10.1:11434/api/tags`.
+Test: `lxc exec aiops-disk -- curl -s http://10.10.10.1:11434/api/tags | jq -r '.models[].name'`
+→ `qwen2.5:7b`, `qwen2.5:3b` (the container reaches Ollama through the bridge; detail of the 7B
+entry: `"parameter_size":"7.6B","quantization_level":"Q4_K_M"`).
 
 ### B4. Model selection
 `OLLAMA_HOST=10.10.10.1:11434 ollama pull qwen2.5:3b`, then `python3 tools/compare_models.py qwen2.5:7b qwen2.5:3b`.
@@ -202,7 +215,8 @@ and one client certificate per domain (`CN=aiops-<domain>`). The actuator uses
 `ssl.CERT_REQUIRED` and accepts a request only if the **certificate domain equals the token
 domain**. Traffic is encrypted. A stolen token is useless without that domain's private key.
 In addition, `security.mac_filtering=true` on the NIC blocks MAC spoofing.
-Proof: [MEASURE] curl without a cert → `tlsv13 alert certificate required`. Disk cert with the
+Proof: curl without a client cert (`curl -vk https://10.10.10.1:8765/run`) → measured
+`OpenSSL SSL_read: error:0A00045C:SSL routines::tlsv13 alert certificate required`. Disk cert with the
 network token → `{"err":"auth"}`.
 
 ### C3. Argument validation and injection
@@ -212,7 +226,14 @@ network token → `{"err":"auth"}`.
 
 All use `re.fullmatch` and `re.ASCII`. Test: `python3 tests/test_validation.py` → 23/23 OK
 (`x.service; reboot`, `x.service\n`, `../../etc/passwd`, 300-char name, Cyrillic `ngіnx.service`,
-`10.0.0.1`, `999.1.1.1`, Arabic digits, `1.2.3.4 -j ACCEPT`, `clean_tmp 0`, …). [paste output]
+`10.0.0.1`, `999.1.1.1`, Arabic digits, `1.2.3.4 -j ACCEPT`, `clean_tmp 0`, …). Measured output (last lines):
+```
+PASS  '3'                                        -> refused: bad arg (regex)
+PASS  '7 -o -name *'                             -> refused: bad arg (regex)
+PASS   unknown action 'rm_rf' is not in the allowlist
+
+23/23 cases OK
+```
 List vs `shell=True`: with a list, the argument is a single `argv` element and no shell parses
 `; | $() >`. Remaining `sh -c` uses: `prev_boot_errors`, `reboot_required`,
 `scheduled_shutdown`, `du_top`, `dns_check`, `ping_check`, `auth_log`, `f2b_status`,
@@ -223,7 +244,10 @@ They use a shell only for `|`, `||`, `2>`.
 "At most 3 attempts per (action, argument) per hour": a sliding window of timestamps. The 4th
 attempt is refused. "Same failed fix": the agent remembers the fix of the previous cycle
 (`last_fix`). If the LLM proposes it again, the fix did not work, so the agent escalates with
-CRIT and does not run it. Test: `sudo ./tests/inject.sh T01` (ExecStart=/bin/false). [MEASURE]
+CRIT and does not run it. Test: `sudo ./tests/inject.sh T01` (ExecStart=/bin/false). Measured
+in all 3 runs of campaign 2: exactly one `restart_unit badtest.service` in `audit.jsonl`, then
+`[shutdown] UNRESOLVED: badtest.service failed` (CRIT) one cycle later and no second restart
+(event lines in D5).
 paste the WARN restart then the CRIT UNRESOLVED from events.jsonl. **Moved to the server:**
 `rate_limited()` in the actuator. Server-side is stronger because a compromised or buggy agent
 can skip its own checks, but it cannot change the actuator running as root on the host. Our
