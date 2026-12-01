@@ -911,6 +911,11 @@ model proposes a fix, and a root actuator on the host runs only allowlisted, val
 - Some negative runs still produced CRIT notifications without an action, which is noise for the
   admin. After a *refused* action the CRIT text wrongly says the fix "was applied" (I3).
 - Unknown listening ports can only be escalated: there is no safe automatic fix (T13).
+- Several attackers at once: the security agent bans **one IP per cycle**. On the next cycle the
+  other attacker's failures are still there, so the verify step sends a CRIT instead of banning
+  the second IP (the "no fix loop" rule). Seen in a demo rehearsal: with 1.2.3.155 and 1.2.3.158
+  both in the 15-min log window, the agent banned only .155. Fail2ban's own jail still covers the
+  bulk case; a fix would be to allow a *different* `ban_ip` argument in the verify step.
 - Public-IP brute-force tests were done in the lab only, and Ollama traffic is still plain HTTP on
   the bridge (only reachable from the bridge).
 **Lessons learned.**
