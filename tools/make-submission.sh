@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Build the submission archive TeamN_aiops.zip (next to the repository folder).
-# Usage:  ./tools/make-submission.sh <team-number>      e.g.  ./tools/make-submission.sh 7
+# Build the submission archive GOUMIDI_BELMOUHOUB_aiops.zip (next to the repository folder).
+# Usage:  ./tools/make-submission.sh
 # Run it as your normal user (not with sudo): it asks for sudo only to copy the root-only
 # logs /var/log/aiops/*.jsonl. Re-run it after every change; it rebuilds everything.
 #
-#   TeamN_aiops/
+#   GOUMIDI_BELMOUHOUB_aiops/
 #     README.txt                     what is where
 #     D1_report.pdf                  docs/REPORT.md exported
 #     D2_repository/                 git archive of HEAD (clean source tree)
@@ -12,14 +12,12 @@
 #     D3_evidence/                   tests/evidence/* + events.jsonl + audit.jsonl
 #     D5_individual_contributions.pdf
 set -euo pipefail
-TEAM="${1:-N}"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-NAME="Team${TEAM}_aiops"
+NAME="GOUMIDI_BELMOUHOUB_aiops"
 OUT="$(dirname "$REPO")/$NAME"
 cd "$REPO"
 
 [ "$(id -u)" = 0 ] && { echo "run as your normal user, not root (it calls sudo itself)"; exit 1; }
-[ "$TEAM" = N ] && echo "NOTE: no team number given, building ${NAME}.zip (usage: $0 <team-number>)"
 if [ -n "$(git status --porcelain)" ]; then
     echo "WARNING: uncommitted changes, they are NOT in D2_repository (commit first):"
     git status --short | sed 's/^/  /'

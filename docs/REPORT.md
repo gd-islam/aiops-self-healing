@@ -2,11 +2,9 @@
 
 **Mini-project — Operating Systems and System Administration (Master level)**
 
-**Team:** [EDIT: TeamN]
+**Members:** Mohamed Islam GOUMIDI, Nadjib Abderrahim BELMOUHOUB
 
-**Members:** [EDIT: First name LAST NAME], [EDIT: First name LAST NAME]
-
-**Date:** [EDIT: submission date]
+**Date:** 5 December 2026
 
 **Repository:** `aiops-self-healing/` (README has the exact rebuild steps)
 
@@ -920,26 +918,26 @@ model proposes a fix, and a root actuator on the host runs only allowlisted, val
   the bridge (only reachable from the bridge).
 **Lessons learned.**
 
-[EDIT: The biggest surprise for us was how much the small model needed guarding. On our very first
+The biggest surprise for us was how much the small model needed guarding. On our very first
 run, before we had any triage rules, the 3B model told us the firewall was off when it was on,
 just because the ufw output was in French, and the disk agent cleaned the apt cache at 53 % for
 no reason. That changed how we saw the whole project: the LLM is useful to pick a fix and to
-explain it, but the decision "is something wrong?" has to come from plain, exact rules.]
+explain it, but the decision "is something wrong?" has to come from plain, exact rules.
 
-[EDIT: We also learned that the safety layers are not paperwork. In the tests the model really did
+We also learned that the safety layers are not paperwork. In the tests the model really did
 try to ban a private IP and to ban 0.0.0.0, and it was the actuator and the post-checks that
 stopped it, not the prompt. If we had trusted the prompt alone, those would have been real
-actions on the host.]
+actions on the host.
 
-[EDIT: Testing taught us to doubt our own tests. In the first campaign about half of the "failures"
+Testing taught us to doubt our own tests. In the first campaign about half of the "failures"
 were bugs in our test script (runs that were not independent, a T08 check that was too strict),
 not in the agent. And one real bug only showed up because we ran everything three times: the
-disk agent kept switching between two fixes that could not work and never escalated.]
+disk agent kept switching between two fixes that could not work and never escalated.
 
-[EDIT: Finally, the system level is where the real problems hide. Everything worked when we
+Finally, the system level is where the real problems hide. Everything worked when we
 started it by hand, but after a reboot the actuator and Ollama failed once because the bridge
 address did not exist yet. `Restart=` saved us, but we only saw it because we read the boot
-journal. Next time we would test reboots and outages from the start, not at the end.]
+journal. Next time we would test reboots and outages from the start, not at the end.
 
 ## Appendices
 Configuration files: `host/`, `config/`, `agent/aiops-agent.service`. Long logs:

@@ -49,7 +49,7 @@ inject() {
     T04) fallocate -l "$(fill_size)" /var/tmp/fill.img ;;
     T05) fallocate -l "$(fill_size)" /var/cache/apt/archives/aiops-test_1.0_all.deb ;;
     T06) fallocate -l 1G /var/tmp/small.img ;;
-    T07) systemctl stop systemd-resolved ;;
+    T07) systemctl stop systemd-resolved-varlink.socket systemd-resolved-monitor.socket systemd-resolved 2>/dev/null || systemctl stop systemd-resolved ;;
     T08) ip route show default > /run/aiops-default-route; ip route del default ;;
     T09) ip link add aiops-dummy0 type dummy 2>/dev/null; ip link set aiops-dummy0 down ;;
     T10) echo "$ATTACKER" >> /run/aiops-t10-ips; date +%s > /var/tmp/aiops-t10-last
@@ -68,7 +68,7 @@ rollback() {
     T04) rm -f /var/tmp/fill.img ;;
     T05) rm -f /var/cache/apt/archives/aiops-test_1.0_all.deb ;;
     T06) rm -f /var/tmp/small.img ;;
-    T07) systemctl start systemd-resolved ;;
+    T07) systemctl start systemd-resolved systemd-resolved-varlink.socket systemd-resolved-monitor.socket 2>/dev/null || systemctl start systemd-resolved ;;
     T08) ip route show default | grep -q . || ip route add $(cat /run/aiops-default-route 2>/dev/null | head -1 | sed 's/ proto.*//') 2>/dev/null; true ;;
     T09) ip link del aiops-dummy0 2>/dev/null; true ;;
     # T10: the ban is KEPT between runs. If we unban, the 25 fake logins are still in the log window,
