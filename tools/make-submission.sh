@@ -48,20 +48,67 @@ fi
 [ -d docs/screenshots ] && cp -r docs/screenshots "$OUT/D3_evidence/screenshots"
 
 cat > "$OUT/README.txt" <<EOF
-$NAME — AI-Driven Self-Healing Linux Server with LXC Agents
-Built $(date '+%Y-%m-%d %H:%M') from commit $(git rev-parse --short HEAD).
+AIOps - self-healing Linux server with LXC agents
+GOUMIDI Mohamed Islam, BELMOUHOUB Nadjib Abderrahim
+Zip made on $(date '+%Y-%m-%d'), commit $(git rev-parse --short HEAD).
+Code also on GitHub: https://github.com/gd-islam/aiops-self-healing
 
-D1  D1_report.pdf                    written report (Parts A-J, conclusion, appendices)
-D2  D2_repository/                   source tree; start with D2_repository/README.md
-    D2_repository.bundle             same repository with full git history:
-                                     git clone D2_repository.bundle aiops-self-healing
-D3  D3_evidence/                     test evidence
-      events.jsonl, audit.jsonl      the agents' events and the actuator's audit log
-      results-final.csv              the 39 runs used in Part I (13 scenarios x 3)
-      03-campaign1.log, 04-campaign2.log   terminal captures of every Part I scenario
-      01..09-*.txt                   outputs quoted in the report (proofs, reboot, model comparison)
-D4  demonstration                    live
-D5  D5_individual_contributions.pdf  one page per student
+
+What's in here
+--------------
+D1_report.pdf                     the report
+D2_repository/                    the code
+D2_repository.bundle              the same code with the git history
+                                  (git clone D2_repository.bundle aiops-self-healing)
+D3_evidence/                      test logs, results and command outputs used in the report
+D5_individual_contributions.pdf   who did what
+The demo (D4) is done live.
+
+
+Running it
+----------
+Use a VM or a spare machine with Ubuntu 26.04, not your main PC: the tests
+break DNS, fill the disk and stop services on purpose (they put everything
+back after). It needs 4 CPUs, 8 GB of RAM and about 15 GB of free disk.
+
+    cd D2_repository
+    sudo MODEL=qwen2.5:3b ./install.sh
+
+It takes 10 to 30 minutes, most of it downloading the model. It is safe to
+run again if it stops halfway. At the end you should see 4 containers
+RUNNING (aiops-disk, aiops-network, aiops-security, aiops-shutdown):
+
+    lxc list aiops-
+
+Check that everything is up:
+
+    sudo ./tests/inject.sh demo check
+
+The last line should say READY.
+
+
+Trying it
+---------
+In a second terminal, watch what the agents do:
+
+    aiops-feed
+
+Then run a scenario. Each one breaks something, waits for the agent to fix
+it, and puts things back:
+
+    sudo ./tests/inject.sh T07    # DNS stopped, agent restarts it
+    sudo ./tests/inject.sh T01    # broken service, agent tries once then raises an alert
+    sudo ./tests/inject.sh T05    # disk full of apt cache, agent cleans it
+    sudo ./tests/inject.sh T10    # SSH brute force, agent bans the IP
+
+"sudo ./tests/inject.sh list" shows all 13. Run one at a time, and wait 16
+minutes between two T10 runs.
+
+To remove everything at the end:
+
+    sudo ./uninstall.sh
+
+More details in D2_repository/README.md and D2_repository/docs/GUIDE.md.
 EOF
 
 (cd "$(dirname "$OUT")" && zip -qr "$NAME.zip" "$NAME")
